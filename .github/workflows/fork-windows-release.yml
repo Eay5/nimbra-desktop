@@ -1,4 +1,4 @@
-name: Fork Windows Release
+name: Windows 一键编译发版（Fork）
 
 # Dedicated Windows build & GitHub Release workflow for this fork.
 # Kept separate from upstream's windows.yml to avoid merge conflicts when syncing upstream.
@@ -6,27 +6,27 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (leave empty for auto: v<Cargo.toml>-<branch>-<date>.<sha>)"
+        description: "发布版本号 Tag（留空自动生成：v<版本>-<分支>-<日期>.<短SHA>）"
         required: false
         default: ""
         type: string
       prerelease:
-        description: "Publish as Pre-release"
+        description: "发布为预发布版本（Pre-release）"
         required: false
         default: true
         type: boolean
       run_checks:
-        description: "Run cargo fmt, clippy and tests before building release"
+        description: "编译前执行格式检查、Clippy 与单元测试"
         required: false
         default: true
         type: boolean
       build_installer:
-        description: "Also build Inno Setup installer (.exe) in addition to Portable .zip"
+        description: "同时打包 Windows 安装程序（.exe，取消勾选则仅打便携版 .zip）"
         required: false
         default: true
         type: boolean
       sync_upstream:
-        description: "Merge latest upstream/main (nimbra-mail/desktop) before building (stops on conflict)"
+        description: "编译前先同步上游最新代码（nimbra-mail/desktop，遇冲突自动中止）"
         required: false
         default: false
         type: boolean
@@ -43,7 +43,7 @@ concurrency:
 
 jobs:
   release:
-    name: Build & Publish Windows Release
+    name: 编译并发布 Windows 版本
     runs-on: windows-2025
     defaults:
       run:
