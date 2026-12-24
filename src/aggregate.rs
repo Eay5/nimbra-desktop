@@ -328,7 +328,7 @@ pub struct ClusteredRows {
 
 /// Extracts the normalized email address of a mail row's sender.
 pub fn sender_email(mail: &Mail) -> String {
-    let raw = mail.email.trim();
+    let raw = mail.sender_address.trim();
     if !raw.is_empty() {
         return normalize_email(raw);
     }
@@ -624,7 +624,7 @@ mod tests {
     fn sample_mail(sender: &str, email: &str, subject: &str, unread: bool, ts: i64) -> Mail {
         let row = Row {
             sender: sender.to_string(),
-            email: email.to_string(),
+            sender_address: email.to_string(),
             subject: subject.to_string(),
             unread,
             timestamp_ms: ts,

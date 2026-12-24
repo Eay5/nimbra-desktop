@@ -4215,7 +4215,7 @@ fn row_button_id(button: RowButton) -> &'static str {
 }
 
 /// A row's corners.
-const ROW_RADIUS: f32 = 12.;
+pub(super) const ROW_RADIUS: f32 = 12.;
 /// How far the row's colour fades in to the left of its quick actions.
 const QUICK_FADE: f32 = 24.;
 
