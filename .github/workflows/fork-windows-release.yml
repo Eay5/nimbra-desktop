@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "发布版本号 Tag（留空自动生成：v<版本>-<分支>-<日期>.<短SHA>）"
+        description: "版本号（留空自动递增，如 v0.1.86；也可手动填写如 v0.2.0）"
         required: false
         default: ""
         type: string
@@ -62,33 +62,39 @@ jobs:
           $baseVersion = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
           $fullSha = (git rev-parse HEAD).Trim()
           $shortSha = $fullSha.Substring(0, 7)
-          $date = (Get-Date).ToUniversalTime().ToString('yyyyMMdd')
-          $refName = "${{ github.ref_name }}"
-          $slug = ($refName -replace '^feat/', '' -replace '[^a-zA-Z0-9._-]', '-').Trim('-')
 
           $inputTag = "${{ inputs.tag }}".Trim()
           if ("${{ github.event_name }}" -eq "push" -and "${{ github.ref }}".StartsWith("refs/tags/")) {
-            $tag = $refName
+            $tag = "${{ github.ref_name }}"
             $prerelease = if ($tag -match '-') { 'true' } else { 'false' }
           } elseif ($inputTag -ne "") {
-            if ($inputTag -match '^\d+\.\d+\.\d+$') {
-              $tag = "v$inputTag"
-            } else {
-              $tag = $inputTag
-            }
+            $tag = if ($inputTag -match '^\d+\.\d+\.\d+$') { "v$inputTag" } else { $inputTag }
             $prerelease = "${{ inputs.prerelease }}"
           } else {
-            $tag = "v$baseVersion-$slug-$date.$shortSha"
+            # Auto-increment patch version based on Cargo.toml and existing vX.Y.Z tags on origin.
+            git fetch --tags origin *> $null
+            $parts = $baseVersion.Split('.')
+            $maj = [int]$parts[0]
+            $min = [int]$parts[1]
+            $maxPatch = [int]$parts[2]
+            $existingTags = git tag -l "v$maj.$min.*"
+            foreach ($t in $existingTags) {
+              if ($t -match "^v$maj\.$min\.(\d+)$") {
+                $p = [int]$Matches[1]
+                if ($p -gt $maxPatch) { $maxPatch = $p }
+              }
+            }
+            $nextPatch = $maxPatch + 1
+            $tag = "v$maj.$min.$nextPatch"
             $prerelease = "${{ inputs.prerelease }}"
           }
 
-          # If the tag specifies an explicit x.y.z version (e.g. v0.1.86 or 0.1.86),
-          # apply it to Cargo.toml before compiling so nimbra.exe, About, installer,
-          # and latest-windows.json all carry that exact version.
+          # Sync the resolved x.y.z version into Cargo.toml so nimbra.exe, About,
+          # installer properties, and latest-windows.json all match the release tag.
           if ($tag -match '^v?(\d+\.\d+\.\d+)') {
             $tagVersion = $Matches[1]
             if ($tagVersion -ne $baseVersion) {
-              Write-Host "Applying version override to Cargo.toml: $baseVersion -> $tagVersion"
+              Write-Host "Applying version to Cargo.toml: $baseVersion -> $tagVersion"
               $regex = [regex]'(?m)^version = "[^"]+"'
               $updated = $regex.Replace($cargoContent, "version = `"$tagVersion`"", 1)
               [System.IO.File]::WriteAllText((Resolve-Path Cargo.toml).Path, $updated)
