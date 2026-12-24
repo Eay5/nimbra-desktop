@@ -170,6 +170,9 @@ use list::*;
 #[path = "aggregate_ui.rs"]
 mod aggregate_ui;
 
+#[path = "translate_ui.rs"]
+mod translate_ui;
+
 #[path = "note_card.rs"]
 mod note_card;
 
@@ -1916,6 +1919,8 @@ pub struct Nimbra {
     unread_only: bool,
     /// Inline mail aggregation rules and the top filter/aggregation panel state.
     aggregate: crate::aggregate::AggregateState,
+    /// Zero-config Microsoft Edge email translation state and persistent cache.
+    translate: crate::translate::TranslateState,
     /// Switched to Unread with a thread open that was read already: that thread, which is
     /// then not listed there (the open thread otherwise stays listed once read).
     unread_left_out: Option<ThreadKey>,
@@ -2755,6 +2760,7 @@ impl Nimbra {
             pending_focus: None,
             unread_only: false,
             aggregate: crate::aggregate::AggregateState::load(),
+            translate: crate::translate::TranslateState::load(),
             unread_left_out: None,
             unread_return: None,
             removed_by: HashMap::new(),
