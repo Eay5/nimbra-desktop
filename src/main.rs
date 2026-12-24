@@ -8,6 +8,7 @@ mod i18n;
 mod a11y;
 mod about;
 mod activation;
+mod aggregate;
 mod ai;
 mod app;
 mod app_icon;

@@ -54,6 +54,24 @@ list-filter-needs-reply = 待回复
 list-compose = 撰写
 list-new-message = 新邮件
 
+## 邮件聚合与筛查面板
+
+list-aggregate-title = 聚合筛查
+list-aggregate-tab-senders = 发件人
+list-aggregate-tab-domains = 域名
+list-aggregate-tab-keywords = 关键词
+list-aggregate-tab-rules = 已保存聚合
+list-aggregate-only-unread = 仅未读
+list-aggregate-has-attachment = 含附件
+list-aggregate-matched = 已筛出 { $n } 封
+list-aggregate-clear = 清空
+list-aggregate-mark-read = 全部已读
+list-aggregate-archive-all = 全部归档
+list-aggregate-save = 存为聚合
+list-aggregate-default-name = 聚合邮件
+list-aggregate-empty-facets = 当前邮箱暂无可筛选项。
+list-aggregate-empty-rules = 先在发件人、域名或关键词中勾选条件，再点「存为聚合」，即可在收件箱中折叠为一条。
+
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.

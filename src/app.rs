@@ -167,6 +167,9 @@ use sidebar::*;
 mod list;
 use list::*;
 
+#[path = "aggregate_ui.rs"]
+mod aggregate_ui;
+
 #[path = "note_card.rs"]
 mod note_card;
 
@@ -1911,6 +1914,8 @@ pub struct Nimbra {
     pending_focus: Option<FocusHandle>,
     /// The list's Unread filter.
     unread_only: bool,
+    /// Inline mail aggregation rules and the top filter/aggregation panel state.
+    aggregate: crate::aggregate::AggregateState,
     /// Switched to Unread with a thread open that was read already: that thread, which is
     /// then not listed there (the open thread otherwise stays listed once read).
     unread_left_out: Option<ThreadKey>,
@@ -2749,6 +2754,7 @@ impl Nimbra {
             compose: None,
             pending_focus: None,
             unread_only: false,
+            aggregate: crate::aggregate::AggregateState::load(),
             unread_left_out: None,
             unread_return: None,
             removed_by: HashMap::new(),
@@ -4610,7 +4616,26 @@ impl Nimbra {
         !mail.is_sample_draft() && !mail.labels.iter().any(|l| l == SCHEDULED_LABEL)
     }
 
+    /// Base visible rows before applying the transient aggregation draft filter
+    /// (used to populate the checklist facets so checking one sender does not hide others).
+    pub(super) fn visible_unfiltered_by_draft(&self) -> Vec<usize> {
+        let query = self.demo_query();
+        (0..self.mails.len())
+            .filter(|&i| self.shows_base(i, &query))
+            .collect()
+    }
+
     fn shows(&self, i: usize, demo_query: &str) -> bool {
+        if !self.shows_base(i, demo_query) {
+            return false;
+        }
+        if self.aggregate.draft.is_active() && !self.aggregate.draft.matches(&self.mails[i]) {
+            return false;
+        }
+        true
+    }
+
+    fn shows_base(&self, i: usize, demo_query: &str) -> bool {
         // With its Spaces, each sample account's rows are its own.
         if self.is_demo() && !self.sample_listed_here(i) {
             return false;
