@@ -179,8 +179,7 @@ impl Nimbra {
         if self.translate.dismissed.contains(&key) || self.translate.get(&key).is_some() {
             return None;
         }
-        let (subject, paragraphs) = crate::translate::extract_content(mail);
-        if !crate::translate::is_foreign_email(&subject, &paragraphs) {
+        if !crate::translate::is_foreign_preview(&mail.subject, mail.preview()) {
             return None;
         }
 

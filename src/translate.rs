@@ -3,23 +3,17 @@
 //! detection, bilingual paragraph pairing, and persistent local caching (`translations.json`).
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{LazyLock, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
 use crate::data::Mail;
 
-const EDGE_AUTH_URL: &str = "https://edge.microsoft.com/translate/auth";
-const EDGE_TRANSLATE_URL: &str =
-    "https://api-edge.cognitive.microsofttranslator.com/translate?from=&api-version=3.0&to=";
+const EDGE_TRANSLATE_URL: &str = "https://edge.microsoft.com/translate/translatetext?from=&to=";
 const DEFAULT_TARGET_LANG: &str = "zh-Hans";
-const TOKEN_TTL: Duration = Duration::from_secs(8 * 60);
 const MAX_PARAGRAPHS: usize = 45;
 const MAX_CHARS_PER_REQUEST: usize = 12_000;
 const MAX_CACHE_ENTRIES: usize = 200;
-
-static EDGE_TOKEN: LazyLock<Mutex<Option<(String, Instant)>>> = LazyLock::new(|| Mutex::new(None));
 
 /// Display mode for a translated email in the reading pane.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -184,8 +178,25 @@ pub fn split_paragraphs(text: &str) -> Vec<String> {
     out
 }
 
+/// Fast zero-allocation check used during frame rendering to detect foreign emails
+/// without parsing the full thread body.
+pub fn is_foreign_preview(subject: &str, preview: &str) -> bool {
+    let mut cjk = 0usize;
+    let mut non_cjk_letters = 0usize;
+    for ch in subject.chars().chain(preview.chars().take(400)) {
+        if is_han(ch) {
+            cjk += 1;
+        } else if ch.is_alphabetic() {
+            non_cjk_letters += 1;
+        }
+    }
+    let total = cjk + non_cjk_letters;
+    total >= 12 && cjk * 100 < total * 15
+}
+
 /// Returns true when the subject + paragraphs look predominantly non-Chinese (e.g. English,
 /// Japanese, Korean, European languages) so we can surface the one-click translate banner.
+#[cfg(test)]
 pub fn is_foreign_email(subject: &str, paragraphs: &[String]) -> bool {
     let mut cjk = 0usize;
     let mut non_cjk_letters = 0usize;
@@ -260,17 +271,10 @@ fn translate_edge_batch(texts: &[String], to: &str) -> Result<Vec<String>, Strin
             .build(),
     );
 
-    let token = fetch_edge_token(&agent)?;
     let url = format!("{EDGE_TRANSLATE_URL}{to}");
-    let body: Vec<serde_json::Value> = texts
-        .iter()
-        .map(|t| serde_json::json!({ "Text": t }))
-        .collect();
-
     let mut response = agent
         .post(&url)
-        .header("Authorization", &format!("Bearer {token}"))
-        .send_json(&body)
+        .send_json(texts)
         .map_err(|e| format!("翻译请求失败：{e}"))?;
 
     let raw = response
@@ -279,34 +283,6 @@ fn translate_edge_batch(texts: &[String], to: &str) -> Result<Vec<String>, Strin
         .map_err(|e| format!("读取翻译结果失败：{e}"))?;
 
     parse_edge_response(&raw)
-}
-
-fn fetch_edge_token(agent: &ureq::Agent) -> Result<String, String> {
-    if let Ok(guard) = EDGE_TOKEN.lock()
-        && let Some((tok, at)) = guard.as_ref()
-        && at.elapsed() < TOKEN_TTL
-    {
-        return Ok(tok.clone());
-    }
-
-    let mut resp = agent
-        .get(EDGE_AUTH_URL)
-        .call()
-        .map_err(|e| format!("获取微软翻译令牌失败：{e}"))?;
-    let token = resp
-        .body_mut()
-        .read_to_string()
-        .map_err(|e| format!("读取翻译令牌失败：{e}"))?
-        .trim()
-        .to_string();
-
-    if token.is_empty() {
-        return Err("微软翻译返回了空令牌".to_string());
-    }
-    if let Ok(mut guard) = EDGE_TOKEN.lock() {
-        *guard = Some((token.clone(), Instant::now()));
-    }
-    Ok(token)
 }
 
 #[derive(Deserialize)]

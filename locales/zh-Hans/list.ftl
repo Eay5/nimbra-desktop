@@ -57,6 +57,7 @@ list-new-message = 新邮件
 ## 邮件聚合与筛查面板
 
 list-aggregate-title = 聚合筛查
+list-filter-aggregate = 聚合
 list-aggregate-tab-senders = 发件人
 list-aggregate-tab-domains = 域名
 list-aggregate-tab-keywords = 关键词

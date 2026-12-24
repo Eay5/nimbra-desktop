@@ -59,6 +59,7 @@ list-new-message = New message
 ## Inline mail aggregation & filter panel
 
 list-aggregate-title = Filter & aggregate
+list-filter-aggregate = Group
 list-aggregate-tab-senders = Senders
 list-aggregate-tab-domains = Domains
 list-aggregate-tab-keywords = Keywords

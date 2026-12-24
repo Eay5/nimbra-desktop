@@ -87,7 +87,11 @@ impl Nimbra {
                     .h(dp(28.))
                     .rounded(dp(8.))
                     .bg(t.surface)
-                    .child(icon(if expanded { "down" } else { "fold" }, 15., t.violet)),
+                    .child(icon(
+                        if expanded { "down" } else { "layers" },
+                        15.,
+                        t.violet,
+                    )),
             )
             // Middle: name + count + latest preview
             .child(

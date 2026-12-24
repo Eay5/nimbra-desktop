@@ -1707,6 +1707,25 @@ impl Nimbra {
         let unread_off = unread == 0 && !self.unread_only;
         let word = |label: &str| text_width(label, 13.5, crate::theme::SANS, cx);
         let (all_text, unread_word) = (t!("list-filter-all"), t!("list-filter-unread"));
+        let agg_word = t!("list-filter-aggregate");
+        let agg_open = self.aggregate.draft.open;
+        let agg_active = self.aggregate.draft.is_active();
+        let agg_rules = self.aggregate.enabled_rules_count();
+        let agg_count_text = if agg_active {
+            Some(self.aggregate.draft.active_count().to_string())
+        } else if agg_rules > 0 {
+            Some(agg_rules.to_string())
+        } else {
+            None
+        };
+        let agg_worded_w = 9.
+            + 16.
+            + 6.
+            + word(&agg_word)
+            + agg_count_text
+                .as_ref()
+                .map_or(0., |n| 6. + 7. * n.len() as f32)
+            + 9.;
         let worded = [
             9. + 16. + 6. + word(&all_text) + 9.,
             9. + 16.
@@ -1718,8 +1737,8 @@ impl Nimbra {
                 + 9.,
         ];
         // The filters and the 2pt between them, with their words and as icons alone.
-        let mut switch_w = worded[0] + worded[1] + 2.;
-        let mut switch_icons = 2. * FILTER_ICON_W + 2.;
+        let mut switch_w = worded[0] + worded[1] + 2. + HEADER_GAP + agg_worded_w;
+        let mut switch_icons = 2. * FILTER_ICON_W + 2. + HEADER_GAP + FILTER_ICON_W;
         if self.is_demo() {
             switch_w += 2. + 140.;
             switch_icons += 2. + FILTER_ICON_W;
@@ -1730,7 +1749,7 @@ impl Nimbra {
             .as_ref()
             .map(|pill| super::queue::pill_width(&pill.label(), cx));
         let fit = HeaderFit::new(
-            self.list_w() - 1. - LIST_LEFT - LIST_RIGHT - 34.,
+            self.list_w() - 1. - LIST_LEFT - LIST_RIGHT,
             (switch_w, switch_icons),
             pill_w,
         );
@@ -1957,48 +1976,30 @@ impl Nimbra {
                                 )
                             }),
                     )
-                    // Inline aggregation & multi-select filter panel toggle.
+                    // Inline aggregation & multi-select filter panel toggle (matches All / Unread segment style).
                     .child({
-                        let agg_open = self.aggregate.draft.open;
-                        let agg_active = self.aggregate.draft.is_active();
-                        let agg_rules = self.aggregate.enabled_rules_count();
-                        let badge = if agg_active {
-                            Some(self.aggregate.draft.active_count())
-                        } else if agg_rules > 0 {
-                            Some(agg_rules)
-                        } else {
-                            None
-                        };
-                        let lit_agg = agg_open || agg_active || agg_rules > 0;
-                        div()
-                            .id("filter-aggregate")
-                            .role(gpui::Role::Button)
-                            .aria_label(t!("list-aggregate-title"))
-                            .aria_expanded(agg_open)
-                            .relative()
-                            .flex_none()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .gap(dp(3.))
-                            .h(dp(30.))
-                            .px(dp(7.))
-                            .rounded(dp(8.))
-                            .when(agg_open || agg_active, |d| d.bg(t.selected))
-                            .when(!agg_open && !agg_active, |d| d.hover(move |s| s.bg(hover)))
-                            .cursor_pointer()
-                            .tooltip(tip(t.dark, t!("list-aggregate-title"), ""))
-                            .child(icon("fold", 15., if lit_agg { t.violet } else { t.text2 }))
-                            .when_some(badge, |d, n| {
-                                d.child(
-                                    div()
-                                        .text_size(dp(11.))
-                                        .font_weight(FontWeight::MEDIUM)
-                                        .text_color(if agg_active { t.violet } else { t.text3 })
-                                        .child(n.to_string()),
-                                )
-                            })
-                            .on_click(cx.listener(|this, _, _, cx| this.toggle_aggregate_panel(cx)))
+                        let agg_w = if labels { agg_worded_w } else { FILTER_ICON_W };
+                        let count_color = if agg_active { t.violet } else { t.faint };
+                        segment(
+                            "layers",
+                            &agg_word,
+                            agg_count_text.as_deref().map(|n| (n, count_color)),
+                            agg_open || agg_active,
+                            false,
+                            agg_w,
+                        )
+                        .id("filter-aggregate")
+                        .role(gpui::Role::Button)
+                        .aria_label(t!("list-aggregate-title"))
+                        .aria_expanded(agg_open)
+                        .when(agg_open || agg_active, |d| d.bg(t.selected))
+                        .cursor_pointer()
+                        .tooltip(tip(
+                            t.dark,
+                            named(&t!("list-aggregate-title"), agg_count_text.as_deref()),
+                            "",
+                        ))
+                        .on_click(cx.listener(|this, _, _, cx| this.toggle_aggregate_panel(cx)))
                     })
                     // Beside All and Unread; a click opens Actions.
                     .when_some(queue_pill, |d, pill| {
