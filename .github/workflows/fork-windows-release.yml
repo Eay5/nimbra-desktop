@@ -58,7 +58,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: desktop
-          fetch-depth: ${{ inputs.sync_upstream && 0 || 1 }}
 
       - name: Sync with upstream/main
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.sync_upstream }}
@@ -66,6 +65,10 @@ jobs:
           $ErrorActionPreference = 'Stop'
           if ("${{ github.ref_type }}" -ne "branch") {
             throw "sync_upstream only supports branch builds (current ref_type: ${{ github.ref_type }})"
+          }
+          if ((git rev-parse --is-shallow-repository).Trim() -eq "true") {
+            git fetch --unshallow origin
+            if ($LASTEXITCODE -ne 0) { throw "Failed to unshallow origin" }
           }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -78,7 +81,7 @@ jobs:
             $conflicts = git diff --name-only --diff-filter=U
             Write-Host "::error::Merge conflict with upstream/main ($upstreamSha). Resolve locally and retry. Conflicted files:"
             $conflicts | ForEach-Object { Write-Host "::error::  - $_" }
-            git merge --abort
+            if (Test-Path .git/MERGE_HEAD) { git merge --abort }
             exit 1
           }
           $after = (git rev-parse HEAD).Trim()
@@ -149,8 +152,43 @@ jobs:
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_checks }}
         run: cargo test --features vendored-openssl
 
+      - name: Prepare fork auto-update key
+        id: update_key
+        env:
+          KEY: ${{ secrets.FORK_WINDOWS_UPDATE_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:KEY)) {
+            "enabled=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            Write-Host "FORK_WINDOWS_UPDATE_KEY not configured; building without auto-update feed."
+            exit 0
+          }
+          $keyPath = Join-Path $env:RUNNER_TEMP "fork-update-key.pem"
+          $pubDer = Join-Path $env:RUNNER_TEMP "fork-update-pub.der"
+          [System.IO.File]::WriteAllText($keyPath, $env:KEY.Trim() + "`n")
+          openssl pkey -in $keyPath -pubout -outform DER -out $pubDer
+          if ($LASTEXITCODE -ne 0) { throw "Failed to derive Ed25519 public key from FORK_WINDOWS_UPDATE_KEY" }
+          $derBytes = [System.IO.File]::ReadAllBytes($pubDer)
+          # Ed25519 SubjectPublicKeyInfo DER ends with the 32-byte raw public key.
+          $rawPub = $derBytes[($derBytes.Length - 32)..($derBytes.Length - 1)]
+          $pubHex = ($rawPub | ForEach-Object { $_.ToString("x2") }) -join ""
+          Remove-Item $keyPath, $pubDer -Force -ErrorAction SilentlyContinue
+          "enabled=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "pubkey=$pubHex" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "feed=https://github.com/$env:GITHUB_REPOSITORY/releases/latest/download/latest-windows.json" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "downloads=https://github.com/$env:GITHUB_REPOSITORY/releases/download/" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Fork auto-update enabled (pubkey: $($pubHex.Substring(0, 12))...)"
+
       - name: Build release binaries
-        run: cargo build --release --features vendored-openssl
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ("${{ steps.update_key.outputs.enabled }}" -eq "true") {
+            $env:NIMBRA_UPDATE_FEED = "${{ steps.update_key.outputs.feed }}"
+            $env:NIMBRA_UPDATE_DOWNLOADS = "${{ steps.update_key.outputs.downloads }}"
+            $env:NIMBRA_UPDATE_PUBKEY = "${{ steps.update_key.outputs.pubkey }}"
+          }
+          cargo build --release --features vendored-openssl
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         env:
           # Static CRT so nimbra.exe runs without Visual C++ Redistributable.
           RUSTFLAGS: -C target-feature=+crt-static
@@ -189,6 +227,69 @@ jobs:
           & $iscc "/DAppVersion=$baseVersion" "/DSourceDir=$PWD\target\installer-input" windows\installer.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed: $LASTEXITCODE" }
           Copy-Item "target\installer\Nimbra-Setup-$baseVersion.exe" "target\release-assets\Nimbra-Setup-$tag.exe"
+
+      - name: Generate signed latest-windows.json
+        if: ${{ steps.update_key.outputs.enabled == 'true' }}
+        env:
+          KEY: ${{ secrets.FORK_WINDOWS_UPDATE_KEY }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $baseVersion = "${{ steps.meta.outputs.base_version }}"
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $keyPath = Join-Path $env:RUNNER_TEMP "fork-update-key.pem"
+          [System.IO.File]::WriteAllText($keyPath, $env:KEY.Trim() + "`n")
+
+          # Ensure canonical filenames expected by update_windows.rs also exist.
+          $portableTagged = "target\release-assets\Nimbra-Portable-$tag.zip"
+          $portableCanon = "target\release-assets\Nimbra-Portable-$baseVersion.zip"
+          if ($portableTagged -ne $portableCanon -and (Test-Path $portableTagged)) {
+            Copy-Item $portableTagged $portableCanon -Force
+          }
+          $setupTagged = "target\release-assets\Nimbra-Setup-$tag.exe"
+          $setupCanon = "target\release-assets\Nimbra-Setup-$baseVersion.exe"
+          if ($setupTagged -ne $setupCanon -and (Test-Path $setupTagged)) {
+            Copy-Item $setupTagged $setupCanon -Force
+          }
+
+          $baseUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases"
+          $zipSha = (Get-FileHash $portableCanon -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipMsgPath = Join-Path $env:RUNNER_TEMP "signed-portable.txt"
+          $zipSigPath = Join-Path $env:RUNNER_TEMP "signature-portable.bin"
+          [System.IO.File]::WriteAllText($zipMsgPath, "nimbra-windows-portable`nversion=$baseVersion`nsha256=$zipSha`n")
+          openssl pkeyutl -sign -rawin -inkey $keyPath -in $zipMsgPath -out $zipSigPath
+          if ($LASTEXITCODE -ne 0) { throw "Failed to sign portable zip" }
+          $zipSig = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($zipSigPath))
+
+          $manifest = [ordered]@{
+            version = $baseVersion
+            notes = "$baseUrl/tag/$tag"
+            portable = [ordered]@{
+              url = "$baseUrl/download/$tag/Nimbra-Portable-$baseVersion.zip"
+              sha256 = $zipSha
+              signature = $zipSig
+            }
+          }
+
+          if (Test-Path $setupCanon) {
+            $setupSha = (Get-FileHash $setupCanon -Algorithm SHA256).Hash.ToLowerInvariant()
+            $setupMsgPath = Join-Path $env:RUNNER_TEMP "signed-setup.txt"
+            $setupSigPath = Join-Path $env:RUNNER_TEMP "signature-setup.bin"
+            [System.IO.File]::WriteAllText($setupMsgPath, "nimbra-windows-update`nversion=$baseVersion`nsha256=$setupSha`n")
+            openssl pkeyutl -sign -rawin -inkey $keyPath -in $setupMsgPath -out $setupSigPath
+            if ($LASTEXITCODE -ne 0) { throw "Failed to sign setup installer" }
+            $setupSig = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($setupSigPath))
+            $manifest["url"] = "$baseUrl/download/$tag/Nimbra-Setup-$baseVersion.exe"
+            $manifest["sha256"] = $setupSha
+            $manifest["signature"] = $setupSig
+          } else {
+            $manifest["url"] = "$baseUrl/download/$tag/Nimbra-Portable-$baseVersion.zip"
+            $manifest["sha256"] = $zipSha
+            $manifest["signature"] = $zipSig
+          }
+
+          Remove-Item $keyPath -Force -ErrorAction SilentlyContinue
+          $manifest | ConvertTo-Json -Depth 4 | Set-Content -Path "target\release-assets\latest-windows.json" -Encoding utf8
+          Get-Content "target\release-assets\latest-windows.json"
 
       - name: Generate SHA256SUMS.txt
         run: |
