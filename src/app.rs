@@ -627,6 +627,8 @@ pub(crate) fn error_text(error: &anyhow::Error) -> String {
             provider = provider,
             name = needs.0.name()
         )
+    } else if let Some(slow) = own::<mail::NoAnswer>(error) {
+        t!("errors-no-answer", host = slow.host.as_str())
     } else if own::<mail::Offline>(error).is_some() {
         t!("errors-offline")
     } else if own::<mail::SignedOut>(error).is_some() {
@@ -1149,6 +1151,10 @@ pub struct Nimbra {
     /// Rows of discarded drafts, hidden through every listing (`install`) until a listing
     /// after their delete (`true` once it went through) no longer has them.
     hidden_drafts: HashMap<ThreadKey, bool>,
+    /// Conversations (by thread) whose draft was sent here: rows kept from before it went
+    /// (another mailbox's, for a return) show no Draft tag for `ON_ITS_WAY_FOR`, or until a
+    /// new one is saved there.
+    sent_drafts: HashSet<ThreadKey>,
     /// Rows deleted in Drafts whose drafts are deleted for good once Undo is over
     /// (`discard_listed`); Undo takes them out.
     discarding: HashSet<ThreadKey>,
@@ -2653,6 +2659,7 @@ impl Nimbra {
             closed_drafts: Vec::new(),
             replaced: None,
             hidden_drafts: HashMap::new(),
+            sent_drafts: HashSet::new(),
             discarding: HashSet::new(),
             saved_drafts: HashMap::new(),
             pruned: HashMap::new(),
@@ -4448,6 +4455,9 @@ impl Nimbra {
             return;
         }
         eprintln!("nimbra: {error}");
+        // This one takes its place, and goes once the mailbox loads though it may say the
+        // same (`fail_change` keeps its own).
+        self.must_show = None;
         if let Some(out) = error.downcast_ref::<mail::SignedOut>()
             && !self.shown_signed_out(&error)
         {

@@ -476,6 +476,8 @@ pub(super) struct SettingsWindow {
     copied: Option<&'static str>,
     /// Backup: what Export or Import did last, or why it could not.
     backup_note: Option<SharedString>,
+    /// Why the folder picker of "Save attachments to" did not open (`picker::answer`).
+    save_to_note: Option<SharedString>,
     #[cfg(target_os = "macos")]
     guide: notification_setup::Guide,
     /// Backup: a file read and checked, waiting for the dialog's Replace.
@@ -947,6 +949,7 @@ impl SettingsWindow {
             diagnostics_note: None,
             copied: None,
             backup_note: None,
+            save_to_note: None,
             #[cfg(target_os = "macos")]
             guide: Default::default(),
             confirm_import: None,
@@ -3140,6 +3143,11 @@ impl SettingsWindow {
             (Some(folder), false) => folder.display().to_string(),
             (None, false) => String::new(),
         };
+        // A folder picker that did not open says why in the row's place for detail.
+        let save_detail = match &self.save_to_note {
+            Some(said) => said.to_string(),
+            None => save_detail,
+        };
         let save_label = setting!(
             General,
             "save-to",
@@ -3263,6 +3271,7 @@ impl SettingsWindow {
     /// each file (2), which starts in the folder.
     fn pick_save_to(&mut self, i: usize, cx: &mut Context<Self>) {
         let now = self.owner.read(cx).save_to.clone();
+        self.save_to_note = None;
         match i {
             0 => self.owner.update(cx, |n, cx| {
                 n.set_save_to(crate::saving::SaveTo::default(), cx)
@@ -3278,8 +3287,17 @@ impl SettingsWindow {
                     prompt: Some(t!("settings-save-choose")),
                 });
                 cx.spawn(async move |this, cx| {
-                    let Ok(Ok(Some(mut folders))) = picked.await else {
-                        return;
+                    let mut folders = match crate::picker::answer(picked.await) {
+                        Ok(Some(folders)) => folders,
+                        Ok(None) => return,
+                        Err(said) => {
+                            this.update(cx, |this, cx| {
+                                this.save_to_note = Some(said);
+                                cx.notify();
+                            })
+                            .ok();
+                            return;
+                        }
                     };
                     let Some(folder) = folders.pop().filter(|f| f.is_dir()) else {
                         return;

@@ -255,8 +255,13 @@ impl SettingsWindow {
             .unwrap_or_default();
         let asked = cx.prompt_for_new_path(&dir, Some(backup::FILE_NAME));
         cx.spawn(async move |this, cx| {
-            let Ok(Ok(Some(path))) = asked.await else {
-                return;
+            let path = match crate::picker::answer(asked.await) {
+                Ok(Some(path)) => path,
+                Ok(None) => return,
+                Err(said) => {
+                    this.update(cx, |this, cx| this.note(said, cx)).ok();
+                    return;
+                }
             };
             let name = file_name(&path);
             let written = cx
@@ -288,8 +293,13 @@ impl SettingsWindow {
             prompt: Some(t!("settings-backup-import-prompt")),
         });
         cx.spawn(async move |this, cx| {
-            let Ok(Ok(Some(paths))) = picked.await else {
-                return;
+            let paths = match crate::picker::answer(picked.await) {
+                Ok(Some(paths)) => paths,
+                Ok(None) => return,
+                Err(said) => {
+                    this.update(cx, |this, cx| this.note(said, cx)).ok();
+                    return;
+                }
             };
             let Some(path) = paths.into_iter().next() else {
                 return;
