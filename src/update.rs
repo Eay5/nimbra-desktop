@@ -41,6 +41,8 @@ use sha2::{Digest, Sha256};
 const FEED: Option<&str> = option_env!("NIMBRA_UPDATE_FEED");
 /// Only downloads from Nimbra's own GitHub releases are fetched.
 const DOWNLOADS: &str = "https://github.com/nimbra-mail/desktop/releases/download/";
+/// Optional custom download base URL for fork release builds.
+const CUSTOM_DOWNLOADS: Option<&str> = option_env!("NIMBRA_UPDATE_DOWNLOADS");
 /// Where the releases were before the repo moved to the nimbra-mail organization. GitHub
 /// redirects it to `DOWNLOADS`, and 0.1.4 and older only accept it, so feeds keep using it
 /// until those versions are gone.
@@ -309,8 +311,9 @@ fn checked(manifest: Manifest) -> Result<Manifest> {
     if !numbers {
         bail!("{}", t!("system-update-error-bad-version"));
     }
-    let ours = [DOWNLOADS, LEGACY_DOWNLOADS]
-        .iter()
+    let ours = [Some(DOWNLOADS), Some(LEGACY_DOWNLOADS), CUSTOM_DOWNLOADS]
+        .into_iter()
+        .flatten()
         .any(|base| manifest.url.starts_with(base));
     if !ours || manifest.url.contains("..") {
         bail!("{}", t!("system-update-error-not-ours"));
@@ -692,6 +695,28 @@ const UPDATE_KEY: [u8; 32] = [
     0x41, 0xec, 0x2d, 0x10, 0x25, 0x77, 0x68, 0x93, 0xdd, 0x33, 0x60, 0xa5, 0xf0, 0xe9, 0x1f, 0x64,
     0x53, 0x3b, 0x6e, 0xfd, 0xfb, 0x67, 0x91, 0x5b, 0x15, 0xe4, 0x48, 0xf7, 0x62, 0xf0, 0x9e, 0xa4,
 ];
+
+/// Returns the active Ed25519 update public key: a fork-provided 64-hex-char
+/// `NIMBRA_UPDATE_PUBKEY` if set at compile time, otherwise upstream's `UPDATE_KEY`.
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+pub(super) fn active_update_key() -> [u8; 32] {
+    option_env!("NIMBRA_UPDATE_PUBKEY")
+        .and_then(parse_hex_key)
+        .unwrap_or(UPDATE_KEY)
+}
+
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+fn parse_hex_key(hex: &str) -> Option<[u8; 32]> {
+    let hex = hex.trim();
+    if hex.len() != 64 {
+        return None;
+    }
+    let mut key = [0u8; 32];
+    for (i, slot) in key.iter_mut().enumerate() {
+        *slot = u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).ok()?;
+    }
+    Some(key)
+}
 
 /// Whether `signature` (base64) is `key`'s Ed25519 signature of `message`.
 #[cfg(any(target_os = "windows", target_os = "linux"))]

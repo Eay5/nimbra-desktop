@@ -74,7 +74,6 @@
 - **`prerelease`**：默认勾选为 Pre-release。
 - **`run_checks`**：默认开启 `fmt` + `clippy` + `test`；小改动极速出包可取消勾选。
 - **`build_installer`**：默认同时打包便携 Zip 与 Inno Setup 安装包；只要便携版可取消勾选。
-- **`sync_upstream`**：默认关闭以保证构建稳定；勾选后会先尝试自动合并上游 `nimbra-mail/desktop` 最新 `main` 再编译（遇冲突自动中止并输出冲突文件）。
 
 <a id="core-features"></a>
 

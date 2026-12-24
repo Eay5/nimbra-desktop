@@ -275,3 +275,17 @@ reading-more-files-a11y =
 reading-labels-a11y = 标签
 
 reading-also-in = 同时位于 { $accounts }
+
+## 内置微软直连邮件翻译
+
+reading-translate-tip = 一键翻译邮件为中文
+reading-translate-detected = 检测到外文邮件
+reading-translate-action = 翻译为中文
+reading-translate-auto = 总是自动翻译
+reading-translate-auto-short = 自动翻译
+reading-translate-loading = 正在使用微软直连翻译…
+reading-translate-retry = 重试
+reading-translate-badge = 微软直连翻译
+reading-translate-bilingual = 双语对照
+reading-translate-only = 仅看译文
+reading-translate-hide = 收起译文

@@ -56,6 +56,24 @@ list-filter-needs-reply = Needs reply
 list-compose = Compose
 list-new-message = New message
 
+## Inline mail aggregation & filter panel
+
+list-aggregate-title = Filter & aggregate
+list-aggregate-tab-senders = Senders
+list-aggregate-tab-domains = Domains
+list-aggregate-tab-keywords = Keywords
+list-aggregate-tab-rules = Groups
+list-aggregate-only-unread = Unread
+list-aggregate-has-attachment = Has attachment
+list-aggregate-matched = { $n } matched
+list-aggregate-clear = Clear
+list-aggregate-mark-read = Mark all read
+list-aggregate-archive-all = Archive all
+list-aggregate-save = Save as group
+list-aggregate-default-name = Aggregated mail
+list-aggregate-empty-facets = No matching items in this mailbox.
+list-aggregate-empty-rules = Check senders, domains or keywords, then click “Save as group” to fold them into one row.
+
 ## Empty mailboxes
 
 # { $mailbox } is the mailbox's name, such as Inbox.

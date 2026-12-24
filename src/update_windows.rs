@@ -31,7 +31,8 @@ use anyhow::{Context, Result, anyhow, bail};
 
 use super::{Manifest, Reporter, download, newer, signed_with, work_dir};
 
-/// Nimbra's update key (in `update.rs`, shared with the Linux tarball).
+/// Nimbra's update key (in `update.rs`, shared with the Linux tarball; tests check it directly).
+#[cfg(test)]
 use super::UPDATE_KEY as KEY;
 
 /// The checked installer, and the file with its version, in the update folder.
@@ -142,8 +143,9 @@ pub(super) fn fetch_and_unpack(
         bail!("{}", t!("system-update-error-not-signed"));
     }
     let bytes = download(agent, manifest, reporter)?;
+    let key = super::active_update_key();
     if !signed_by_nimbra(
-        &KEY,
+        &key,
         &manifest.version,
         &manifest.sha256,
         &manifest.signature,
@@ -175,7 +177,8 @@ fn fetch_portable(
         bail!("{}", t!("system-update-error-not-ours"));
     }
     let text = portable_signed_text(version, &manifest.sha256);
-    if !signed_with(&KEY, &text, &manifest.signature) {
+    let key = super::active_update_key();
+    if !signed_with(&key, &text, &manifest.signature) {
         bail!("{}", t!("system-update-error-not-signed"));
     }
     // Checked against the size and checksum the signature covers.

@@ -1695,7 +1695,8 @@ impl Nimbra {
         }
         // Words only a screen reader needs, looked up only while one listens.
         let listening = window.is_a11y_active();
-        let slots = self.list_slots(&self.visible());
+        let visible = self.visible();
+        let (slots, clusters) = self.list_slots_and_clusters(&visible);
 
         // The filters are the toolbar's actions (an icon and a word, 30pt tall): each has a
         // fixed width, so the active look behind them can slide from one to the other (and
@@ -1729,7 +1730,7 @@ impl Nimbra {
             .as_ref()
             .map(|pill| super::queue::pill_width(&pill.label(), cx));
         let fit = HeaderFit::new(
-            self.list_w() - 1. - LIST_LEFT - LIST_RIGHT,
+            self.list_w() - 1. - LIST_LEFT - LIST_RIGHT - 34.,
             (switch_w, switch_icons),
             pill_w,
         );
@@ -1956,6 +1957,49 @@ impl Nimbra {
                                 )
                             }),
                     )
+                    // Inline aggregation & multi-select filter panel toggle.
+                    .child({
+                        let agg_open = self.aggregate.draft.open;
+                        let agg_active = self.aggregate.draft.is_active();
+                        let agg_rules = self.aggregate.enabled_rules_count();
+                        let badge = if agg_active {
+                            Some(self.aggregate.draft.active_count())
+                        } else if agg_rules > 0 {
+                            Some(agg_rules)
+                        } else {
+                            None
+                        };
+                        let lit_agg = agg_open || agg_active || agg_rules > 0;
+                        div()
+                            .id("filter-aggregate")
+                            .role(gpui::Role::Button)
+                            .aria_label(t!("list-aggregate-title"))
+                            .aria_expanded(agg_open)
+                            .relative()
+                            .flex_none()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .gap(dp(3.))
+                            .h(dp(30.))
+                            .px(dp(7.))
+                            .rounded(dp(8.))
+                            .when(agg_open || agg_active, |d| d.bg(t.selected))
+                            .when(!agg_open && !agg_active, |d| d.hover(move |s| s.bg(hover)))
+                            .cursor_pointer()
+                            .tooltip(tip(t.dark, t!("list-aggregate-title"), ""))
+                            .child(icon("fold", 15., if lit_agg { t.violet } else { t.text2 }))
+                            .when_some(badge, |d, n| {
+                                d.child(
+                                    div()
+                                        .text_size(dp(11.))
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .text_color(if agg_active { t.violet } else { t.text3 })
+                                        .child(n.to_string()),
+                                )
+                            })
+                            .on_click(cx.listener(|this, _, _, cx| this.toggle_aggregate_panel(cx)))
+                    })
                     // Beside All and Unread; a click opens Actions.
                     .when_some(queue_pill, |d, pill| {
                         // Without words, what it says; offline, what that means.
@@ -2023,8 +2067,11 @@ impl Nimbra {
             // While mail is checked, a thin line glides along the top of the list, on the
             // header's line (`LoadingLine`).
             .child(self.checking_line.view(t, "checking-mail"))
+            .when(self.aggregate.draft.open, |d| {
+                d.child(self.aggregate_panel(t, &visible, cx))
+            })
             .children(self.search_heading(t))
-            .child(self.rows(t, &slots, window, cx))
+            .child(self.rows(t, &slots, &clusters, window, cx))
     }
 
     /// Only the rows in and near view are built; spacers of the exact height stand in for
@@ -2033,6 +2080,7 @@ impl Nimbra {
         &self,
         t: &Theme,
         slots: &[Slot],
+        clusters: &[crate::aggregate::Cluster],
         window: &Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
@@ -2206,6 +2254,7 @@ impl Nimbra {
                                 self.section_heading(t, section, lines && !dated, cx)
                             }
                             Slot::Header(age) => group(age, Some(first + n)).into_any_element(),
+                            Slot::Cluster(k) => self.cluster_row(t, k, &clusters[k], cx),
                             Slot::Row(i) => {
                                 let striped = separation == Separation::Stripes && striped[n];
                                 position += 1;
@@ -2377,13 +2426,21 @@ impl Nimbra {
 
     /// The list's entries for the `visible` rows.
     pub(super) fn list_slots(&self, visible: &[usize]) -> Vec<Slot> {
-        let slots = self.thread_slots(visible);
+        self.list_slots_and_clusters(visible).0
+    }
+
+    /// The list's entries and any inline folded clusters for the `visible` rows.
+    pub(super) fn list_slots_and_clusters(
+        &self,
+        visible: &[usize],
+    ) -> (Vec<Slot>, Vec<crate::aggregate::Cluster>) {
+        let (slots, clusters) = self.thread_slots_and_clusters(visible);
         if self.look.hide_row_notes {
-            return slots;
+            return (slots, clusters);
         }
         // Each note under its row (`note_card.rs`).
         let note_h = super::note_card::noted_h(&self.row_text()) - SLOT_GAP;
-        crate::notes::read(|notes| {
+        let slots = crate::notes::read(|notes| {
             let mut with = Vec::with_capacity(slots.len());
             for &slot in &slots {
                 with.push(slot);
@@ -2397,18 +2454,77 @@ impl Nimbra {
             }
             with
         })
-        .unwrap_or(slots)
+        .unwrap_or(slots);
+        (slots, clusters)
     }
 
-    fn thread_slots(&self, visible: &[usize]) -> Vec<Slot> {
+    fn thread_slots_and_clusters(
+        &self,
+        visible: &[usize],
+    ) -> (Vec<Slot>, Vec<crate::aggregate::Cluster>) {
         if self.in_sections() {
-            return sectioned(
-                visible
-                    .iter()
-                    .map(|&i| (i, self.mails[i].starred, self.mails[i].age)),
-                |section| self.folded_away(section),
-                self.more().is_some(),
+            return (
+                sectioned(
+                    visible
+                        .iter()
+                        .map(|&i| (i, self.mails[i].starred, self.mails[i].age)),
+                    |section| self.folded_away(section),
+                    self.more().is_some(),
+                ),
+                Vec::new(),
             );
+        }
+        let fold_inline = !self.aggregate.draft.is_active()
+            && !self.in_scheduled()
+            && (inbox_like(self.mailbox) || self.mailbox.base() == View::AllMail)
+            && self.aggregate.enabled_rules_count() > 0;
+        if fold_inline {
+            let clustered =
+                crate::aggregate::cluster_rows(&self.mails, visible, &self.aggregate.rules);
+            if !clustered.clusters.is_empty() {
+                enum Entry {
+                    Cluster(usize, Age, i64),
+                    Row(usize, Age, i64),
+                }
+                let mut timeline: Vec<Entry> =
+                    Vec::with_capacity(clustered.clusters.len() + clustered.ungrouped.len());
+                for (k, c) in clustered.clusters.iter().enumerate() {
+                    timeline.push(Entry::Cluster(k, c.latest_age, c.latest_ts));
+                }
+                for &i in &clustered.ungrouped {
+                    timeline.push(Entry::Row(i, self.mails[i].age, self.mails[i].timestamp_ms));
+                }
+                timeline.sort_by_key(|e| match *e {
+                    Entry::Cluster(_, age, ts) | Entry::Row(_, age, ts) => {
+                        (age.rank(), std::cmp::Reverse(ts))
+                    }
+                });
+                let mut out = Vec::new();
+                let mut prev_age: Option<Age> = None;
+                for entry in timeline {
+                    let age = match entry {
+                        Entry::Cluster(_, a, _) | Entry::Row(_, a, _) => a,
+                    };
+                    if prev_age != Some(age) {
+                        out.push(Slot::Header(age));
+                        prev_age = Some(age);
+                    }
+                    match entry {
+                        Entry::Cluster(k, _, _) => {
+                            out.push(Slot::Cluster(k));
+                            let cluster = &clustered.clusters[k];
+                            if self.aggregate.is_expanded(&cluster.rule_id) {
+                                out.extend(cluster.rows.iter().map(|&i| Slot::Row(i)));
+                            }
+                        }
+                        Entry::Row(i, _, _) => out.push(Slot::Row(i)),
+                    }
+                }
+                if self.more().is_some() {
+                    out.extend([Slot::Waiting(0), Slot::Waiting(1)]);
+                }
+                return (out, clustered.clusters);
+            }
         }
         let mut slots = slots(
             visible.iter().map(|&i| (i, self.mails[i].age)),
@@ -2418,7 +2534,7 @@ impl Nimbra {
         if self.in_scheduled() {
             slots.retain(|slot| !matches!(slot, Slot::Header(_)));
         }
-        slots
+        (slots, Vec::new())
     }
 
     /// A thread row's text: the mail text size is the emails' alone, the list keeps its
@@ -3519,6 +3635,7 @@ const OVERDRAW: f32 = 400.;
 pub(super) enum Slot {
     Section(Section),
     Header(Age),
+    Cluster(usize),
     Row(usize),
     /// The row's note, under it (`note_card.rs`), and its height.
     Note(usize, f32),
@@ -3530,6 +3647,7 @@ impl Slot {
     fn height(self, row_h: f32) -> f32 {
         match self {
             Slot::Section(_) | Slot::Header(_) => HEADER_H,
+            Slot::Cluster(_) => super::aggregate_ui::CLUSTER_H,
             Slot::Row(_) => row_h,
             Slot::Note(_, height) => height,
             Slot::Waiting(_) => WAITING_H,

@@ -25,11 +25,6 @@ on:
         required: false
         default: true
         type: boolean
-      sync_upstream:
-        description: "编译前先同步上游最新代码（nimbra-mail/desktop，遇冲突自动中止）"
-        required: false
-        default: false
-        type: boolean
   push:
     tags:
       - "v*"
@@ -59,44 +54,11 @@ jobs:
         with:
           path: desktop
 
-      - name: Sync with upstream/main
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.sync_upstream }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          if ("${{ github.ref_type }}" -ne "branch") {
-            throw "sync_upstream only supports branch builds (current ref_type: ${{ github.ref_type }})"
-          }
-          if ((git rev-parse --is-shallow-repository).Trim() -eq "true") {
-            git fetch --unshallow origin
-            if ($LASTEXITCODE -ne 0) { throw "Failed to unshallow origin" }
-          }
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          $before = (git rev-parse HEAD).Trim()
-          git fetch https://github.com/nimbra-mail/desktop.git main
-          if ($LASTEXITCODE -ne 0) { throw "Failed to fetch upstream/main" }
-          $upstreamSha = (git rev-parse --short=7 FETCH_HEAD).Trim()
-          git merge --no-edit FETCH_HEAD
-          if ($LASTEXITCODE -ne 0) {
-            $conflicts = git diff --name-only --diff-filter=U
-            Write-Host "::error::Merge conflict with upstream/main ($upstreamSha). Resolve locally and retry. Conflicted files:"
-            $conflicts | ForEach-Object { Write-Host "::error::  - $_" }
-            if (Test-Path .git/MERGE_HEAD) { git merge --abort }
-            exit 1
-          }
-          $after = (git rev-parse HEAD).Trim()
-          if ($after -ne $before) {
-            Write-Host "Merged upstream/main ($upstreamSha) cleanly; pushing to ${{ github.ref_name }}..."
-            git push origin "HEAD:${{ github.ref_name }}"
-            if ($LASTEXITCODE -ne 0) { throw "Failed to push merged commit back to ${{ github.ref_name }}" }
-          } else {
-            Write-Host "Already up to date with upstream/main ($upstreamSha)."
-          }
-
       - name: Resolve version and release tag
         id: meta
         run: |
           $ErrorActionPreference = 'Stop'
+          $cargoContent = Get-Content -Path Cargo.toml -Raw
           $baseVersion = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
           $fullSha = (git rev-parse HEAD).Trim()
           $shortSha = $fullSha.Substring(0, 7)
@@ -109,11 +71,29 @@ jobs:
             $tag = $refName
             $prerelease = if ($tag -match '-') { 'true' } else { 'false' }
           } elseif ($inputTag -ne "") {
-            $tag = $inputTag
+            if ($inputTag -match '^\d+\.\d+\.\d+$') {
+              $tag = "v$inputTag"
+            } else {
+              $tag = $inputTag
+            }
             $prerelease = "${{ inputs.prerelease }}"
           } else {
             $tag = "v$baseVersion-$slug-$date.$shortSha"
             $prerelease = "${{ inputs.prerelease }}"
+          }
+
+          # If the tag specifies an explicit x.y.z version (e.g. v0.1.86 or 0.1.86),
+          # apply it to Cargo.toml before compiling so nimbra.exe, About, installer,
+          # and latest-windows.json all carry that exact version.
+          if ($tag -match '^v?(\d+\.\d+\.\d+)') {
+            $tagVersion = $Matches[1]
+            if ($tagVersion -ne $baseVersion) {
+              Write-Host "Applying version override to Cargo.toml: $baseVersion -> $tagVersion"
+              $regex = [regex]'(?m)^version = "[^"]+"'
+              $updated = $regex.Replace($cargoContent, "version = `"$tagVersion`"", 1)
+              [System.IO.File]::WriteAllText((Resolve-Path Cargo.toml).Path, $updated)
+              $baseVersion = $tagVersion
+            }
           }
 
           "base_version=$baseVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append

@@ -3188,6 +3188,10 @@ impl Nimbra {
         if let Some(card) = self.ai_card_view(t, m, None, &selectable, cx) {
             under.push(card);
         }
+        // Zero-config Microsoft Edge translation banner or bilingual card.
+        if let Some(tr_banner) = self.translate_banner_view(t, m, cx) {
+            under.push(tr_banner);
+        }
         // In its own formatting, with remote images held back: the button that loads them
         // for this conversation (the next one starts held back again), and the ones that
         // load its newest held message's sender's from now on. Those of senders whose
@@ -3283,6 +3287,19 @@ impl Nimbra {
                         .child(toolbar_rule(t, 7., if narrow { 7. } else { 9. }))
                         .map(|d| self.first_actions(d, t, narrow, cx))
                         .child(div().flex_1())
+                        .child(
+                            icon_button(t, "languages")
+                                .id("reader-translate")
+                                .press(t)
+                                .role(gpui::Role::Button)
+                                .labelled_tip(t.dark, t!("reading-translate-tip"), "")
+                                .when(self.translate_active_for(m), |d| d.bg(t.selected))
+                                .on_click(
+                                    cx.listener(|this, _, _, cx| {
+                                        this.toggle_translate_selected(cx)
+                                    }),
+                                ),
+                        )
                         .map(|d| self.last_actions(d, t, m.starred, cx))
                         // The previous and next thread (also J and K, and the list).
                         .when(!narrow, |d| {

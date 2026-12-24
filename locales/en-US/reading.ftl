@@ -311,3 +311,17 @@ reading-labels-a11y = Labels
 # On an open email that came to other accounts too. { $accounts } is their addresses, separated
 # by commas.
 reading-also-in = Also in { $accounts }
+
+## Built-in Microsoft Edge email translation
+
+reading-translate-tip = Translate email (Chinese)
+reading-translate-detected = Foreign email detected
+reading-translate-action = Translate to Chinese
+reading-translate-auto = Always auto-translate
+reading-translate-auto-short = Auto
+reading-translate-loading = Translating with Microsoft Translate…
+reading-translate-retry = Retry
+reading-translate-badge = Translated · Microsoft
+reading-translate-bilingual = Bilingual
+reading-translate-only = Translated only
+reading-translate-hide = Hide translation
