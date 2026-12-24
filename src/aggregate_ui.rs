@@ -213,7 +213,7 @@ impl Nimbra {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let base_indices = self.visible_unfiltered_by_draft();
-        let facets = crate::aggregate::extract_facets(&self.mails, &base_indices);
+        let facets = self.aggregate.facets_for(&self.mails, &base_indices);
         let tab = self.aggregate.draft.tab;
         let active = self.aggregate.draft.is_active();
         let hover = t.hover;

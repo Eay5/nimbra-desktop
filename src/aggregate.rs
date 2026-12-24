@@ -2,6 +2,7 @@
 //!
 //! Rules are stored locally in `aggregations.json` in the app's data folder.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
 use gpui::SharedString;
@@ -223,6 +224,14 @@ impl FilterDraft {
     }
 }
 
+/// Cached facet extraction key + result so opening the panel on a 10,000-thread mailbox
+/// computes facets once instead of re-scanning on every mouse-hover frame.
+#[derive(Clone, Debug)]
+struct CachedFacets {
+    key: (usize, usize, i64, i64),
+    facets: Facets,
+}
+
 /// Top-level aggregation state held on `Nimbra`.
 #[derive(Clone, Debug, Default)]
 pub struct AggregateState {
@@ -230,6 +239,7 @@ pub struct AggregateState {
     pub draft: FilterDraft,
     /// Rule IDs currently expanded inline in the mail list.
     pub expanded: HashSet<String>,
+    facets_cache: RefCell<Option<CachedFacets>>,
 }
 
 impl AggregateState {
@@ -238,7 +248,33 @@ impl AggregateState {
             rules: load_rules(),
             draft: FilterDraft::default(),
             expanded: HashSet::new(),
+            facets_cache: RefCell::new(None),
         }
+    }
+
+    /// Returns cached facets for `(mails, indices)`, recomputing only when the mailbox
+    /// listing actually changes.
+    pub fn facets_for(&self, mails: &[Mail], indices: &[usize]) -> Facets {
+        let first_ts = indices
+            .first()
+            .and_then(|&i| mails.get(i))
+            .map_or(0, |m| m.timestamp_ms);
+        let last_ts = indices
+            .last()
+            .and_then(|&i| mails.get(i))
+            .map_or(0, |m| m.timestamp_ms);
+        let key = (mails.len(), indices.len(), first_ts, last_ts);
+        if let Some(cached) = self.facets_cache.borrow().as_ref()
+            && cached.key == key
+        {
+            return cached.facets.clone();
+        }
+        let facets = extract_facets(mails, indices);
+        *self.facets_cache.borrow_mut() = Some(CachedFacets {
+            key,
+            facets: facets.clone(),
+        });
+        facets
     }
 
     pub fn enabled_rules_count(&self) -> usize {
@@ -372,6 +408,33 @@ fn toggle_vec(vec: &mut Vec<String>, key: String) {
     }
 }
 
+/// Zero-allocation slice view of a mail row's sender email address (trimmed, without `<...>`).
+fn sender_email_slice(mail: &Mail) -> &str {
+    let raw = mail.sender_address.trim();
+    let candidate = if !raw.is_empty() {
+        raw
+    } else {
+        let sender = mail.sender.trim();
+        if sender.contains('@') { sender } else { "" }
+    };
+    if let (Some(open), Some(close)) = (candidate.rfind('<'), candidate.rfind('>'))
+        && open < close
+    {
+        return candidate[open + 1..close].trim();
+    }
+    candidate
+}
+
+/// Zero-allocation slice view of the domain portion of `email`.
+fn domain_slice(email: &str) -> Option<&str> {
+    let (_, domain) = email.split_once('@')?;
+    let domain = domain.trim().trim_end_matches('>');
+    if domain.is_empty() || !domain.contains('.') {
+        return None;
+    }
+    Some(domain)
+}
+
 fn matches_criteria(
     mail: &Mail,
     senders: &[String],
@@ -388,12 +451,11 @@ fn matches_criteria(
     }
     let has_who = !senders.is_empty() || !domains.is_empty();
     if has_who {
-        let email = sender_email(mail);
-        let domain = sender_domain(&email);
-        let sender_hit = !email.is_empty() && senders.iter().any(|s| s == &email);
-        let domain_hit = domain
-            .as_deref()
-            .is_some_and(|d| domains.iter().any(|rule_d| rule_d == d));
+        let email = sender_email_slice(mail);
+        let domain = domain_slice(email);
+        let sender_hit = !email.is_empty() && senders.iter().any(|s| email.eq_ignore_ascii_case(s));
+        let domain_hit =
+            domain.is_some_and(|d| domains.iter().any(|rule_d| d.eq_ignore_ascii_case(rule_d)));
         if !sender_hit && !domain_hit {
             return false;
         }
