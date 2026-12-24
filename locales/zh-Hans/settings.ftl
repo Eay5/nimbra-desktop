@@ -687,7 +687,7 @@ settings-about-update-now = 立即更新
 settings-about-updating = 正在更新…
 settings-about-check = 检查更新
 settings-about-checking = 正在检查…
-settings-about-website = 访问网站
+settings-about-website = 访问 GitHub 仓库
 # Opens the newsletter question again.
 settings-about-news = 获取 Nimbra 资讯
 settings-about-privacy = 隐私

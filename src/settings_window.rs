@@ -11947,24 +11947,6 @@ impl SettingsWindow {
                             .stop(self.stops.get("about-homepage", cx), t)
                             .press_soft()
                             .on_click(|_, _, cx| cx.open_url(HOMEPAGE)),
-                        )
-                        // The newsletter question, again (`crate::news`), over the main
-                        // window.
-                        .child(
-                            button(
-                                t,
-                                ButtonKind::Secondary,
-                                &setting!(About, "about-news", "settings-about-news").label(),
-                                None,
-                            )
-                            .id("about-news")
-                            .map(|b| setting_button(b, "about-news"))
-                            .stop(self.stops.get("about-news", cx), t)
-                            .press_soft()
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                crate::show_main_window(cx);
-                                this.owner.update(cx, |n, cx| n.open_news(false, cx));
-                            })),
                         ),
                 )
                 // The site's policies, as small links (wrapping in a narrow window).
@@ -12240,8 +12222,8 @@ fn alias_refused(refused: crate::settings::AliasRefused) -> SharedString {
     }
 }
 
-/// Nimbra's site and its policies, linked from About.
-const HOMEPAGE: &str = "https://nimbra.me";
+/// Fork repository and Nimbra's policies, linked from About.
+const HOMEPAGE: &str = "https://github.com/Eay5/nimbra-desktop";
 const PRIVACY: &str = "https://nimbra.me/privacy";
 const TERMS: &str = "https://nimbra.me/terms";
 

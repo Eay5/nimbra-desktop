@@ -1,6 +1,6 @@
 # Updates: what Settings and the update's card say while checking or installing, and after.
 system-update-not-here = 此版本不会自动更新。
-system-update-not-here-notice = 此版本不会自动更新。请从 nimbra.me 下载 Nimbra 以获取更新。
+system-update-not-here-notice = 此版本未配置自动更新密钥，请前往 GitHub Releases 页面下载最新版本。
 system-update-checking = 正在检查更新…
 # Linux: while the system installs the newer version.
 system-update-installing = 正在更新…
