@@ -33,6 +33,31 @@ impl Nimbra {
         self.remove_picked(mail::Change::Archive, cx);
     }
 
+    pub(super) fn trash_rows(&mut self, rows: Vec<usize>, cx: &mut Context<Self>) {
+        if rows.is_empty() || self.in_scheduled() {
+            return;
+        }
+        self.picked = rows.into_iter().collect();
+        self.remove_picked(mail::Change::Trash, cx);
+    }
+
+    pub(super) fn toggle_select_rows(&mut self, rows: Vec<usize>, cx: &mut Context<Self>) {
+        if rows.is_empty() {
+            return;
+        }
+        let all_picked = rows.iter().all(|i| self.picked.contains(i));
+        if all_picked {
+            for i in rows {
+                self.picked.remove(&i);
+            }
+        } else {
+            for i in rows {
+                self.picked.insert(i);
+            }
+        }
+        cx.notify();
+    }
+
     /// Renders one inline folded cluster row inside the mail list.
     pub(super) fn cluster_row(
         &self,
@@ -43,8 +68,12 @@ impl Nimbra {
     ) -> AnyElement {
         let expanded = self.aggregate.is_expanded(&cluster.rule_id);
         let rule_id = cluster.rule_id.clone();
+        let rows_for_select = cluster.rows.clone();
         let rows_for_read = cluster.rows.clone();
         let rows_for_archive = cluster.rows.clone();
+        let rows_for_trash = cluster.rows.clone();
+        let all_picked =
+            !cluster.rows.is_empty() && cluster.rows.iter().all(|i| self.picked.contains(i));
         let total = cluster.rows.len();
         let unread = cluster.unread;
         let has_unread = unread > 0;
@@ -76,7 +105,34 @@ impl Nimbra {
                 this.aggregate.toggle_expanded(&rule_id);
                 cx.notify();
             }))
-            // Left: fold icon + chevron badge
+            // Left: select-all checkbox + layers/chevron badge
+            .child(
+                div()
+                    .id(("cluster-select", idx))
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .w(dp(22.))
+                    .h(dp(22.))
+                    .rounded(dp(5.))
+                    .cursor_pointer()
+                    .hover(move |s| s.bg(action_hover))
+                    .tooltip(tip(
+                        t.dark,
+                        if all_picked {
+                            t!("list-aggregate-deselect-all")
+                        } else {
+                            t!("list-aggregate-select-all")
+                        },
+                        "",
+                    ))
+                    .child(checkbox_box(t, all_picked))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.toggle_select_rows(rows_for_select.clone(), cx);
+                    })),
+            )
             .child(
                 div()
                     .flex_none()
@@ -200,6 +256,25 @@ impl Nimbra {
                                 cx.stop_propagation();
                                 this.archive_rows(rows_for_archive.clone(), cx);
                             })),
+                    )
+                    .child(
+                        div()
+                            .id(("cluster-trash", idx))
+                            .flex_none()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .w(dp(26.))
+                            .h(dp(26.))
+                            .rounded(dp(6.))
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(action_hover))
+                            .tooltip(tip(t.dark, t!("list-aggregate-delete-all"), ""))
+                            .child(icon("trash", 14., t.text2))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                cx.stop_propagation();
+                                this.trash_rows(rows_for_trash.clone(), cx);
+                            })),
                     ),
             )
             .into_any_element()
@@ -299,8 +374,12 @@ impl Nimbra {
         };
 
         let matched_rows = filtered_visible.to_vec();
+        let matched_for_select = matched_rows.clone();
         let matched_for_read = matched_rows.clone();
         let matched_for_archive = matched_rows.clone();
+        let matched_for_trash = matched_rows.clone();
+        let matched_all_picked =
+            !matched_rows.is_empty() && matched_rows.iter().all(|i| self.picked.contains(i));
         let matched_unread = matched_rows
             .iter()
             .filter(|&&i| self.mails.get(i).is_some_and(|m| m.unread))
@@ -415,6 +494,32 @@ impl Nimbra {
                                 .text_color(t.text2)
                                 .child(t!("list-aggregate-matched", n = matched_rows.len())),
                         )
+                        .when(!matched_rows.is_empty(), |d| {
+                            d.child(
+                                div()
+                                    .id("agg-draft-select")
+                                    .px(dp(6.))
+                                    .py(dp(3.))
+                                    .rounded(dp(5.))
+                                    .text_size(dp(12.))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(if matched_all_picked {
+                                        t.violet
+                                    } else {
+                                        t.text2
+                                    })
+                                    .cursor_pointer()
+                                    .hover(move |s| s.bg(hover))
+                                    .child(if matched_all_picked {
+                                        t!("list-aggregate-deselect-all")
+                                    } else {
+                                        t!("list-aggregate-select-all")
+                                    })
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.toggle_select_rows(matched_for_select.clone(), cx);
+                                    })),
+                            )
+                        })
                         .child(
                             div()
                                 .id("agg-clear-draft")
@@ -463,6 +568,21 @@ impl Nimbra {
                                     .child(t!("list-aggregate-archive-all"))
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.archive_rows(matched_for_archive.clone(), cx);
+                                    })),
+                            )
+                            .child(
+                                div()
+                                    .id("agg-draft-trash")
+                                    .px(dp(7.))
+                                    .py(dp(3.))
+                                    .rounded(dp(6.))
+                                    .text_size(dp(12.))
+                                    .text_color(t.text2)
+                                    .cursor_pointer()
+                                    .hover(move |s| s.bg(hover))
+                                    .child(t!("list-aggregate-delete-all"))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.trash_rows(matched_for_trash.clone(), cx);
                                     })),
                             )
                         })
