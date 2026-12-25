@@ -293,6 +293,7 @@ impl Nimbra {
     }
 
     fn switch_mailbox(&mut self, view: View, now: bool, cx: &mut Context<Self>) {
+        self.close_todo_view();
         if view.is_every() {
             self.leave_unconnected(cx);
         }

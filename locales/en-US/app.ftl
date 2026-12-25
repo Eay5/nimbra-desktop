@@ -127,6 +127,22 @@ app-delete-label-body = The label is removed from Gmail. The mail it was on stay
 app-delete-label-keep-mail-body = Only the label is removed. Associated emails will be kept (IMAP folder emails are moved back to Inbox).
 app-delete-label-with-mail-body = Both the label and all emails under it will be moved to Trash and removed.
 app-delete-label-also-mail = Also delete emails under this label
+
+## Todo & Chinese Lunar Calendar
+
+sidebar-todo = Todo
+todo-month-title = { $year }-{ $month }
+todo-today = Today
+todo-new = New
+todo-categories-title = Categories
+todo-cat-default = Default
+todo-cat-work = Work
+todo-cat-life = Life
+todo-cat-holidays = Holidays
+todo-right-subtitle = Schedule
+todo-input-placeholder = Press Enter to quick add…
+todo-add-from-mail = Add to today’s Todo
+todo-added-from-mail = Added “{ $title }” to today’s Todo
 # A label of Proton Mail, through Proton Mail Bridge (not one of its folders).
 app-delete-proton-label-body = The label is removed from Proton Mail. The mail it was on stays where it is.
 # A folder of Proton Mail, through Proton Mail Bridge: its mail stays in Proton's All Mail.

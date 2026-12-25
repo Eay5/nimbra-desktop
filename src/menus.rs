@@ -100,6 +100,8 @@ pub(super) enum RowAction {
     AggregateSender,
     /// Saves a quick aggregation rule folding all emails from this sender's domain.
     AggregateDomain,
+    /// Adds this email's subject to today's Todo list.
+    AddTodo,
 }
 
 impl RowAction {
@@ -124,6 +126,7 @@ impl RowAction {
             RowAction::Find(related) => (related_icon(related), t!("actions-menu-find-subject")),
             RowAction::AggregateSender => ("layers", t!("list-aggregate-this-sender")),
             RowAction::AggregateDomain => ("layers", t!("list-aggregate-this-domain")),
+            RowAction::AddTodo => ("calendar", t!("todo-add-from-mail")),
         }
     }
 }
@@ -148,7 +151,8 @@ impl RowAction {
             | RowAction::OpenInGmail
             | RowAction::CopyLink
             | RowAction::AggregateSender
-            | RowAction::AggregateDomain => return SharedString::default(),
+            | RowAction::AggregateDomain
+            | RowAction::AddTodo => return SharedString::default(),
         };
         let key = crate::shortcuts::label(id);
         if key.is_empty() {
@@ -3143,6 +3147,7 @@ impl Nimbra {
                     if !many {
                         actions.push(RowAction::AggregateSender);
                         actions.push(RowAction::AggregateDomain);
+                        actions.push(RowAction::AddTodo);
                     }
                 }
                 if !many
@@ -4600,6 +4605,7 @@ impl Nimbra {
             | RowAction::Find(_)
             | RowAction::AggregateSender
             | RowAction::AggregateDomain
+            | RowAction::AddTodo
             | RowAction::MoveTo
             | RowAction::Label => {}
         }
@@ -4645,6 +4651,7 @@ impl Nimbra {
             RowAction::Find(related) => self.find_related(row, related, cx),
             RowAction::AggregateSender => self.quick_aggregate_sender(row, cx),
             RowAction::AggregateDomain => self.quick_aggregate_domain(row, cx),
+            RowAction::AddTodo => self.add_mail_to_todo(row, cx),
             RowAction::Note(_) => self.edit_note(row, cx),
             // Opened from `menu_choice`.
             RowAction::MoveTo | RowAction::Label => {}

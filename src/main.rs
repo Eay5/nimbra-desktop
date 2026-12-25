@@ -98,6 +98,7 @@ mod tally;
 mod taskbar;
 mod theme;
 mod toast;
+mod todo;
 mod tooltip;
 mod translate;
 mod tray;

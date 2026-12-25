@@ -123,6 +123,22 @@ app-delete-label-body = 该标签将从 Gmail 中移除。带有该标签的邮�
 app-delete-label-keep-mail-body = 仅删除标签本身，关联邮件将保留（若为 IMAP 文件夹，其中的邮件会自动移回收件箱）。
 app-delete-label-with-mail-body = 将连同标签及该标签下的所有关联邮件一起移入废纸篓并删除。
 app-delete-label-also-mail = 同时删除该标签下的关联邮件
+
+## 代办与农历节假日日历
+
+sidebar-todo = 代办
+todo-month-title = { $year }年{ $month }月
+todo-today = 今天
+todo-new = 新建
+todo-categories-title = 分类显示
+todo-cat-default = 默认
+todo-cat-work = 工作
+todo-cat-life = 生活
+todo-cat-holidays = 节假日
+todo-right-subtitle = 待安排
+todo-input-placeholder = 回车即可快捷创建事项…
+todo-add-from-mail = 加入今日代办
+todo-added-from-mail = 已将“{ $title }”加入今日代办
 app-delete-proton-label-body = 该标签将从 Proton Mail 中移除。带有该标签的邮件会保留在原处。
 app-delete-proton-folder-body = 该文件夹将从 Proton Mail 中移除。其中的邮件会保留在“所有邮件”中。
 # A tag of an IMAP account (a keyword on its messages).

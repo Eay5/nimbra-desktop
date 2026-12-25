@@ -173,6 +173,9 @@ mod aggregate_ui;
 #[path = "translate_ui.rs"]
 mod translate_ui;
 
+#[path = "todo_ui.rs"]
+mod todo_ui;
+
 #[path = "note_card.rs"]
 mod note_card;
 
@@ -1927,6 +1930,10 @@ pub struct Nimbra {
     aggregate: crate::aggregate::AggregateState,
     /// Zero-config Microsoft Edge email translation state and persistent cache.
     translate: crate::translate::TranslateState,
+    /// Local Todo & Chinese Lunar Calendar state and quick-create input.
+    todo: crate::todo::TodoState,
+    todo_input: Entity<TextInput>,
+    _todo_input_events: Subscription,
     /// Switched to Unread with a thread open that was read already: that thread, which is
     /// then not listed there (the open thread otherwise stays listed once read).
     unread_left_out: Option<ThreadKey>,
@@ -2312,6 +2319,19 @@ impl Nimbra {
                     InputEvent::Blur | InputEvent::AltTab => {}
                 },
             );
+        let todo_input = cx.new(|cx| {
+            TextInput::translated(
+                cx,
+                || t!("todo-input-placeholder"),
+                Theme::dark().text3,
+                Theme::dark().violet,
+            )
+        });
+        let todo_input_events = cx.subscribe(&todo_input, |this, _, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::Enter) {
+                this.submit_todo_input(cx);
+            }
+        });
         // As it was left. NIMBRA_SIDEBAR=closed or open overrides that (screenshots).
         let sidebar_open = match std::env::var("NIMBRA_SIDEBAR").as_deref() {
             Ok("closed") => false,
@@ -2768,6 +2788,9 @@ impl Nimbra {
             unread_only: false,
             aggregate: crate::aggregate::AggregateState::load(),
             translate: crate::translate::TranslateState::load(),
+            todo: crate::todo::TodoState::load(),
+            todo_input,
+            _todo_input_events: todo_input_events,
             unread_left_out: None,
             unread_return: None,
             removed_by: HashMap::new(),
@@ -6692,6 +6715,7 @@ impl Nimbra {
                     .when(afloat > 0., |d| d.bg(t.surface)),
             )
             .map(|d| match self.status {
+                _ if self.todo.open => d.child(self.todo_calendar_view(&t, cx)),
                 _ if self.in_empty_space() => {
                     d.child(self.empty_space(&t, viewport.0 - self.sidebar_width(0.), cx))
                 }

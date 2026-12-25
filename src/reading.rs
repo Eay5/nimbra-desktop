@@ -1260,7 +1260,8 @@ impl Nimbra {
     /// as web views), shown or not. A draft too, so its signature shows as it will be sent:
     /// Edit draft and O open it in the editor.
     pub(super) fn original_on(&self) -> bool {
-        self.original
+        !self.todo.open
+            && self.original
             && matches!(self.status, Status::Demo | Status::Ready)
             && self.open_mail().is_some_and(|mail| mail.has_html())
     }

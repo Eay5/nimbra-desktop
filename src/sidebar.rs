@@ -2282,6 +2282,23 @@ impl Nimbra {
             .child(mailbox_toggle)
             .children(mailbox_rows)
             .children(mailbox_hidden)
+            .child({
+                let pending = self.todo.today_pending_count();
+                let count = (pending > 0).then(|| pending.to_string());
+                nav(
+                    t,
+                    "calendar",
+                    &t!("sidebar-todo"),
+                    count,
+                    self.todo.open,
+                    None,
+                )
+                .id("sidebar-todo")
+                .role(gpui::Role::Button)
+                .aria_label(t!("sidebar-todo"))
+                .cursor_pointer()
+                .on_click(cx.listener(|this, _, _, cx| this.open_todo_view(cx)))
+            })
             .child(
                 div()
                     .flex()
