@@ -149,11 +149,21 @@ jobs:
             Write-Host "FORK_WINDOWS_UPDATE_KEY not configured; building without auto-update feed."
             exit 0
           }
+          $pem = $env:KEY.Trim() -replace "`r`n", "`n" -replace "`r", "`n"
+          if ($pem -notmatch 'BEGIN [A-Z0-9 ]*PRIVATE KEY') {
+            throw "FORK_WINDOWS_UPDATE_KEY does not look like a PEM private key (missing '-----BEGIN PRIVATE KEY-----'). Run 'openssl genpkey -algorithm ED25519' and paste the entire output."
+          }
+          # Repair single-line pasted PEM by restoring newlines around header/footer.
+          if ($pem -notmatch "`n") {
+            $pem = $pem -replace '(-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----)\s*', "`$1`n" `
+                        -replace '\s*(-----END [A-Z0-9 ]*PRIVATE KEY-----)', "`n`$1"
+          }
+          $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
           $keyPath = Join-Path $env:RUNNER_TEMP "fork-update-key.pem"
           $pubDer = Join-Path $env:RUNNER_TEMP "fork-update-pub.der"
-          [System.IO.File]::WriteAllText($keyPath, $env:KEY.Trim() + "`n")
+          [System.IO.File]::WriteAllText($keyPath, $pem + "`n", $utf8NoBom)
           openssl pkey -in $keyPath -pubout -outform DER -out $pubDer
-          if ($LASTEXITCODE -ne 0) { throw "Failed to derive Ed25519 public key from FORK_WINDOWS_UPDATE_KEY" }
+          if ($LASTEXITCODE -ne 0) { throw "Failed to derive Ed25519 public key from FORK_WINDOWS_UPDATE_KEY (check that it is a valid Ed25519 PEM private key)" }
           $derBytes = [System.IO.File]::ReadAllBytes($pubDer)
           # Ed25519 SubjectPublicKeyInfo DER ends with the 32-byte raw public key.
           $rawPub = $derBytes[($derBytes.Length - 32)..($derBytes.Length - 1)]
@@ -222,8 +232,14 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $baseVersion = "${{ steps.meta.outputs.base_version }}"
           $tag = "${{ steps.meta.outputs.tag }}"
+          $pem = $env:KEY.Trim() -replace "`r`n", "`n" -replace "`r", "`n"
+          if ($pem -notmatch "`n") {
+            $pem = $pem -replace '(-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----)\s*', "`$1`n" `
+                        -replace '\s*(-----END [A-Z0-9 ]*PRIVATE KEY-----)', "`n`$1"
+          }
+          $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
           $keyPath = Join-Path $env:RUNNER_TEMP "fork-update-key.pem"
-          [System.IO.File]::WriteAllText($keyPath, $env:KEY.Trim() + "`n")
+          [System.IO.File]::WriteAllText($keyPath, $pem + "`n", $utf8NoBom)
 
           # Ensure canonical filenames expected by update_windows.rs also exist.
           $portableTagged = "target\release-assets\Nimbra-Portable-$tag.zip"
