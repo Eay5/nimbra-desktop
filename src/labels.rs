@@ -473,11 +473,6 @@ impl Nimbra {
                 .spawn(async move {
                     let _working = working;
                     if delete_mail || move_out_first {
-                        let change = if delete_mail {
-                            mail::Change::Trash
-                        } else {
-                            mail::Change::Unarchive
-                        };
                         for _ in 0..50 {
                             let Ok(page) = nimbra_core::listing::first_page(
                                 &*client,
@@ -495,7 +490,12 @@ impl Nimbra {
                             }
                             let mut moved_any = false;
                             for thread in &page.threads {
-                                if client.change(&thread.id, change).is_ok() {
+                                let step = if delete_mail {
+                                    client.change(&thread.id, mail::Change::Trash)
+                                } else {
+                                    client.relabel(&thread.id, &["INBOX"], &[label.as_str()])
+                                };
+                                if step.is_ok() {
                                     moved_any = true;
                                 }
                             }
