@@ -1933,7 +1933,7 @@ pub struct Nimbra {
     /// Local Todo & Chinese Lunar Calendar state and quick-create input.
     todo: crate::todo::TodoState,
     todo_input: Entity<TextInput>,
-    _todo_input_events: Subscription,
+    _todo_input_events: gpui::Subscription,
     /// Switched to Unread with a thread open that was read already: that thread, which is
     /// then not listed there (the open thread otherwise stays listed once read).
     unread_left_out: Option<ThreadKey>,
