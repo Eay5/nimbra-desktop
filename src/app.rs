@@ -3093,10 +3093,16 @@ impl Nimbra {
             while let Some(event) = events.next().await {
                 let changed = this
                     .update(cx, |this, cx| {
+                        let loaded = matches!(event, crate::mail_views::Event::Loaded(_));
                         if matches!(event, crate::mail_views::Event::Pressed) {
                             this.clear_reader_selection(cx);
                         }
-                        this.mail_views.handle(event)
+                        let changed = this.mail_views.handle(event);
+                        if loaded && this.translate.mode != crate::translate::TranslateMode::Hidden
+                        {
+                            this.apply_webview_translation();
+                        }
+                        changed
                     })
                     .unwrap_or(false);
                 if changed {

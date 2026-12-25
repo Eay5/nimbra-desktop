@@ -886,6 +886,16 @@ impl MailViews {
         true
     }
 
+    /// Runs an in-place translation script in the WebView slot for `key` (when loaded)
+    /// and re-measures its height so bilingual paragraphs scroll cleanly.
+    pub fn run_translation_script(&self, key: &str, script: &str) {
+        if let Some(slot) = self.slots.get(key) {
+            slot.drop_snapshot();
+            slot.view.run_script(script, |_| {});
+            slot.measure();
+        }
+    }
+
     /// A reply shown from Send gives way to its own copy (`sent`: the Message-ID it showed
     /// with, and its copy's): the copy takes over its view, which keeps its height and what
     /// it shows until the copy's page has loaded, instead of a new one that starts blank.

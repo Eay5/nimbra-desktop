@@ -11,8 +11,8 @@ use crate::data::Mail;
 
 const EDGE_TRANSLATE_URL: &str = "https://edge.microsoft.com/translate/translatetext?from=&to=";
 const DEFAULT_TARGET_LANG: &str = "zh-Hans";
-const MAX_PARAGRAPHS: usize = 45;
-const MAX_CHARS_PER_REQUEST: usize = 12_000;
+const MAX_PARAGRAPHS: usize = 80;
+const MAX_CHARS_PER_REQUEST: usize = 16_000;
 const MAX_CACHE_ENTRIES: usize = 200;
 
 /// Display mode for a translated email in the reading pane.
@@ -122,15 +122,20 @@ pub fn cache_key(account: &str, mail: &Mail) -> String {
     format!("{account}:{id}:{}:{DEFAULT_TARGET_LANG}", mail.timestamp_ms)
 }
 
-/// Extracts `(subject, paragraphs)` from a mail's newest message using Nimbra's cleaned text.
+/// Extracts `(subject, paragraphs)` from a mail's newest message.
+/// For HTML emails, extracts clean leaf text blocks directly from the HTML DOM so
+/// in-place WebView translation matches 1-to-1 without `[image]` placeholders.
 pub fn extract_content(mail: &Mail) -> (String, Vec<String>) {
-    let thread = crate::ai::context::Thread::from_row(&mail.row);
-    let subject = if thread.subject.trim().is_empty() {
-        mail.shown_subject().to_string()
-    } else {
-        thread.subject
-    };
+    let subject = mail.shown_subject().to_string();
 
+    if let Some(html) = mail.html.as_deref().filter(|h| !h.trim().is_empty()) {
+        let blocks = extract_html_blocks(html);
+        if !blocks.is_empty() {
+            return (subject, blocks);
+        }
+    }
+
+    let thread = crate::ai::context::Thread::from_row(&mail.row);
     let raw_body = thread
         .messages
         .last()
@@ -140,6 +145,124 @@ pub fn extract_content(mail: &Mail) -> (String, Vec<String>) {
 
     let paragraphs = split_paragraphs(raw_body);
     (subject, paragraphs)
+}
+
+/// Extracts clean, deduplicated leaf text blocks from an HTML email body.
+pub fn extract_html_blocks(html: &str) -> Vec<String> {
+    use scraper::{ElementRef, Html, Selector};
+
+    let doc = Html::parse_document(html);
+    let Ok(sel) = Selector::parse("h1, h2, h3, h4, h5, h6, p, li, blockquote, td, th, div, a")
+    else {
+        return Vec::new();
+    };
+    let Ok(nested_block) = Selector::parse("h1, h2, h3, h4, h5, h6, p, li, blockquote, table, div")
+    else {
+        return Vec::new();
+    };
+
+    let mut out = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut total_chars = 0usize;
+
+    let is_skip_ancestor = |el: ElementRef<'_>| {
+        el.ancestors().any(|a| {
+            a.value()
+                .as_element()
+                .is_some_and(|e| matches!(e.name(), "script" | "style" | "head" | "noscript"))
+        })
+    };
+
+    for el in doc.select(&sel) {
+        if out.len() >= MAX_PARAGRAPHS {
+            break;
+        }
+        if is_skip_ancestor(el) {
+            continue;
+        }
+        let tag = el.value().name();
+        // Skip container divs/tds/etc. that wrap inner block elements (we'll visit the inner ones).
+        if matches!(tag, "div" | "td" | "th" | "li" | "blockquote")
+            && el.select(&nested_block).next().is_some()
+        {
+            continue;
+        }
+        let norm = normalize_ws(&el.text().collect::<Vec<_>>().join(" "));
+        let len = norm.chars().count();
+        if len < 2 || !norm.chars().any(char::is_alphabetic) {
+            continue;
+        }
+        if total_chars + len > MAX_CHARS_PER_REQUEST && !out.is_empty() {
+            break;
+        }
+        if seen.insert(norm.clone()) {
+            total_chars += len;
+            out.push(norm);
+        }
+    }
+    out
+}
+
+fn normalize_ws(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Builds a self-contained JS snippet that applies (or clears) in-place HTML translation
+/// inside the email WebView, preserving all images, buttons, tables, and typography.
+pub fn dom_script(mode: TranslateMode, pairs: &[(String, String)]) -> String {
+    let mode_str = match mode {
+        TranslateMode::Bilingual => "bilingual",
+        TranslateMode::TranslatedOnly => "only",
+        TranslateMode::Hidden => "hidden",
+    };
+    let map_json = serde_json::to_string(pairs).unwrap_or_else(|_| "[]".to_string());
+    format!(
+        r#"(function(){{
+  var mode = "{mode_str}";
+  var pairs = {map_json};
+  document.querySelectorAll('.nimbra-tr-bi').forEach(function(n){{ n.remove(); }});
+  document.querySelectorAll('[data-nimbra-orig]').forEach(function(el){{
+    el.innerHTML = el.dataset.nimbraOrig;
+    delete el.dataset.nimbraOrig;
+  }});
+  if (mode === 'hidden') return;
+  var map = new Map();
+  for (var i = 0; i < pairs.length; i++) {{
+    var k = (pairs[i][0] || '').replace(/\s+/g, ' ').trim();
+    var v = (pairs[i][1] || '').trim();
+    if (k && v && k !== v) map.set(k, v);
+  }}
+  if (map.size === 0) return;
+  var sel = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,td,th,div,a';
+  var nestedSel = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,table,div';
+  var nodes = document.querySelectorAll(sel);
+  for (var j = 0; j < nodes.length; j++) {{
+    var el = nodes[j];
+    if (el.closest('script,style,noscript,.nimbra-tr-bi')) continue;
+    var tag = el.tagName.toLowerCase();
+    if ((tag === 'div' || tag === 'td' || tag === 'th' || tag === 'li' || tag === 'blockquote') && el.querySelector(nestedSel)) continue;
+    var norm = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    var zh = map.get(norm);
+    if (!zh) continue;
+    if (mode === 'only') {{
+      if (el.querySelector('img,svg,picture')) continue;
+      el.dataset.nimbraOrig = el.innerHTML;
+      el.textContent = zh;
+    }} else if (mode === 'bilingual') {{
+      var bi = document.createElement(tag === 'a' ? 'span' : 'div');
+      bi.className = 'nimbra-tr-bi';
+      bi.textContent = zh;
+      if (tag === 'a') {{
+        bi.style.cssText = 'margin-left:6px;opacity:0.85;font-weight:normal;';
+        el.appendChild(bi);
+      }} else {{
+        bi.style.cssText = 'margin:4px 0 6px 0;padding-left:8px;border-left:2px solid #8b7cff;opacity:0.9;font-size:0.95em;line-height:1.55;font-weight:normal;';
+        el.appendChild(bi);
+      }}
+    }}
+  }}
+}})();"#
+    )
 }
 
 /// Splits cleaned message text into readable paragraphs capped for fast translation.
