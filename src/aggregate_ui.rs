@@ -6,6 +6,9 @@ use crate::aggregate::{Cluster, FacetItem, FacetTab, GroupMode};
 /// Height of an inline folded cluster row in the mail list.
 pub(super) const CLUSTER_H: f32 = 58.;
 
+/// Maximum threads submitted in one bulk click so slow IMAP servers aren't flooded offline.
+const MAX_BULK_BATCH: usize = 100;
+
 impl Nimbra {
     pub(super) fn toggle_aggregate_panel(&mut self, cx: &mut Context<Self>) {
         self.aggregate.draft.open = !self.aggregate.draft.open;
@@ -16,29 +19,62 @@ impl Nimbra {
         if rows.is_empty() || self.in_scheduled() {
             return;
         }
+        let unread_rows: Vec<usize> = rows
+            .into_iter()
+            .filter(|&i| self.mails.get(i).is_some_and(|m| m.unread))
+            .collect();
+        if unread_rows.is_empty() {
+            return;
+        }
+        let remaining = unread_rows.len().saturating_sub(MAX_BULK_BATCH);
+        let batch: Vec<usize> = unread_rows.into_iter().take(MAX_BULK_BATCH).collect();
         self.gather(cx, |this, cx| {
-            for index in rows {
-                if this.mails.get(index).is_some_and(|m| m.unread) {
-                    this.set_unread(index, false, cx);
-                }
+            for index in batch {
+                this.set_unread(index, false, cx);
             }
         });
+        if remaining > 0 {
+            self.notice = Some(t!(
+                "list-aggregate-batch-capped",
+                limit = MAX_BULK_BATCH,
+                rest = remaining
+            ));
+            cx.notify();
+        }
     }
 
     pub(super) fn archive_rows(&mut self, rows: Vec<usize>, cx: &mut Context<Self>) {
         if rows.is_empty() || self.in_scheduled() {
             return;
         }
-        self.picked = rows.into_iter().collect();
+        let remaining = rows.len().saturating_sub(MAX_BULK_BATCH);
+        self.picked = rows.into_iter().take(MAX_BULK_BATCH).collect();
         self.remove_picked(mail::Change::Archive, cx);
+        if remaining > 0 {
+            self.notice = Some(t!(
+                "list-aggregate-batch-capped",
+                limit = MAX_BULK_BATCH,
+                rest = remaining
+            ));
+            cx.notify();
+        }
     }
 
     pub(super) fn trash_rows(&mut self, rows: Vec<usize>, cx: &mut Context<Self>) {
         if rows.is_empty() || self.in_scheduled() {
             return;
         }
-        self.picked = rows.into_iter().collect();
+        let remaining = rows.len().saturating_sub(MAX_BULK_BATCH);
+        self.picked = rows.into_iter().take(MAX_BULK_BATCH).collect();
         self.remove_picked(mail::Change::Trash, cx);
+        if remaining > 0 {
+            self.notice = Some(t!(
+                "list-aggregate-batch-capped",
+                limit = MAX_BULK_BATCH,
+                rest = remaining
+            ));
+            cx.notify();
+        }
     }
 
     pub(super) fn toggle_select_rows(&mut self, rows: Vec<usize>, cx: &mut Context<Self>) {

@@ -81,6 +81,7 @@ list-aggregate-this-sender = 聚合该发件人的所有邮件
 list-aggregate-this-domain = 聚合该域名的所有邮件
 list-aggregate-added-sender = 已聚合来自 { $name } 的邮件
 list-aggregate-added-domain = 已聚合来自 @{ $domain } 的邮件
+list-aggregate-batch-capped = 为防止 IMAP 服务器超时限流，本次已处理前 { $limit } 封（剩余 { $rest } 封可再次点击继续）
 list-aggregate-save = 存为聚合
 list-aggregate-default-name = 聚合邮件
 list-aggregate-empty-facets = 当前邮箱暂无可筛选项。

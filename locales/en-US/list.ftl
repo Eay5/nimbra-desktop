@@ -83,6 +83,7 @@ list-aggregate-this-sender = Group emails from this sender
 list-aggregate-this-domain = Group emails from this domain
 list-aggregate-added-sender = Grouped emails from { $name }
 list-aggregate-added-domain = Grouped emails from @{ $domain }
+list-aggregate-batch-capped = Processed first { $limit } threads to protect IMAP sync ({ $rest } remaining; click again to continue)
 list-aggregate-save = Save as group
 list-aggregate-default-name = Aggregated mail
 list-aggregate-empty-facets = No matching items in this mailbox.
