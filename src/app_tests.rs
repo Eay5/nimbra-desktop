@@ -1598,7 +1598,9 @@ fn an_account_left_with_its_last_label_deleted_brings_none_to_all_inboxes() {
         cx.run_until_parked();
     };
     go(&ids[1], &nimbra, cx);
-    nimbra.update(cx, |nimbra, cx| nimbra.delete_label(old.id.clone(), cx));
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.delete_label(old.id.clone(), false, cx)
+    });
     cx.run_until_parked();
     assert!(nimbra.read_with(cx, |nimbra, _| nimbra.labels.is_empty()));
     go(&ids[0], &nimbra, cx);
