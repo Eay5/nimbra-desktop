@@ -128,6 +128,9 @@ app-delete-label-also-mail = 同时删除该标签下的关联邮件
 
 sidebar-todo = 日程
 rail-mail = 邮件
+rail-attachments = 附件
+rail-contacts = 通讯录
+rail-rules = 规则
 rail-settings = 设置
 todo-month-title = { $year }年{ $month }月
 todo-today = 今天
@@ -150,6 +153,59 @@ todo-countdown-in = 还有 { $n } 天
 todo-countdown-ago = 已过 { $n } 天
 todo-add-from-mail = 加入今日日程
 todo-added-from-mail = 已将“{ $title }”加入今日日程
+
+## 附件中心、通讯录、自动规则、写信模板、置顶与最近查看
+
+att-hub-title = 附件中心
+att-hub-count = 共 { $n } 个
+att-search-placeholder = 搜索文件名、发件人或主题…
+att-cat-all = 全部
+att-cat-doc = 文档
+att-cat-sheet = 表格
+att-cat-image = 图片
+att-cat-archive = 压缩包
+att-hub-empty = 当前列表暂无匹配的附件
+att-hub-unloaded = 待加载
+att-hub-open-mail = 查看邮件
+
+contacts-hub-title = 通讯录
+contacts-search-placeholder = 搜索联系人姓名、邮箱或域名…
+contacts-hub-threads = { $n } 封往来邮件
+contacts-hub-attachments = { $n } 封含附件
+contacts-hub-compose = 写邮件
+contacts-hub-history = 往来邮件记录
+contacts-hub-empty = 暂无联系人记录
+
+rules-tab-rules = 来信自动规则
+rules-tab-templates = 写信常用模板
+rules-run-now = 立即执行规则（最多 100 封）
+rules-run-none-enabled = 暂无已启用的规则
+rules-run-zero = 当前列表没有匹配规则的邮件
+rules-run-done = 已对 { $n } 封邮件执行自动规则
+rules-run-capped = 已执行 { $done } 封（为防止慢速服务器超时，剩余 { $rest } 封请稍后再点一次）
+rules-new-title = 新建规则
+rules-name-placeholder = 规则名称（可选）
+rules-match-placeholder = 发件人邮箱、@域名 或主题关键词…
+rules-action-read = 标为已读
+rules-action-archive = 归档
+rules-action-star = 加星标
+rules-action-trash = 移至废纸篓
+rules-add-btn = 添加规则
+rules-empty = 暂无规则，在上方添加后点击「立即执行规则」即可批量整理
+
+tpl-new-title = 新建模板 / 常用短语
+tpl-name-placeholder = 模板名称（如：会议纪要）
+tpl-body-placeholder = 输入常用正文或短语…
+tpl-add-btn = 添加模板
+tpl-empty = 暂无模板
+tpl-picker-btn = 插入常用模板
+tpl-picker-title = 常用模板
+
+pin-action-pin = 置顶邮件
+pin-action-unpin = 取消置顶
+pin-notice-pinned = 已置顶该邮件
+pin-notice-unpinned = 已取消置顶
+recent-filter-pill = 最近查看
 app-delete-proton-label-body = 该标签将从 Proton Mail 中移除。带有该标签的邮件会保留在原处。
 app-delete-proton-folder-body = 该文件夹将从 Proton Mail 中移除。其中的邮件会保留在“所有邮件”中。
 # A tag of an IMAP account (a keyword on its messages).

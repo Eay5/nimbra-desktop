@@ -7851,6 +7851,27 @@ impl Nimbra {
                                     )
                                     .on_click(cx.listener(|this, _, _, cx| this.pick_files(cx))),
                             )
+                            .child(
+                                icon_button(t, "file-text")
+                                    .id("compose-tpl-btn")
+                                    .press(t)
+                                    .role(gpui::Role::Button)
+                                    .tooltip(tip(t.dark, t!("tpl-picker-btn"), ""))
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.workspace.template_picker_open =
+                                            !this.workspace.template_picker_open;
+                                        cx.notify();
+                                    })),
+                            )
+                            .when(self.workspace.template_picker_open, |d| {
+                                d.child(
+                                    div()
+                                        .absolute()
+                                        .left(dp(icons))
+                                        .bottom(dp(54.))
+                                        .child(self.template_picker_popover(t, cx)),
+                                )
+                            })
                             .children(switches)
                             .child(
                                 div()

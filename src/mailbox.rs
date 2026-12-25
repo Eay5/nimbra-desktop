@@ -3909,6 +3909,10 @@ impl Nimbra {
     /// A thread that is only shown because a mailbox was just opened stays unread until
     /// then; see `load_selected`.
     pub(super) fn open_selected(&mut self, cx: &mut Context<Self>) {
+        if let Some(m) = self.mails.get(self.selected) {
+            let (tid, acct) = self.thread_key(m);
+            self.workspace.record_recent(&acct, &tid);
+        }
         self.reader_idle = false;
         self.images_on_open(cx);
         self.kept_unread = None;

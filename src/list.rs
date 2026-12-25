@@ -1436,6 +1436,14 @@ impl Nimbra {
                                     d.child(name).children(count).children(draft)
                                 }
                             })
+                            // Pinned indicator (MailMaster-style manual pin to top).
+                            .when(
+                                {
+                                    let (tid, acct) = self.thread_key(m);
+                                    self.workspace.is_pinned(&acct, &tid)
+                                },
+                                |d| d.child(icon("map-pin", 12., t.violet)),
+                            )
                             // Filled, like the reader's star. Centred as is: its middle sits
                             // level with the name's letters.
                             .when(m.starred, |d| d.child(icon("star-fill", 13., t.amber)))
@@ -2483,6 +2491,23 @@ impl Nimbra {
                 Vec::new(),
             );
         }
+        let mut pinned_rows: Vec<usize> = Vec::new();
+        let mut unpinned_rows: Vec<usize> = Vec::with_capacity(visible.len());
+        if !self.in_scheduled() && !self.workspace.pinned.is_empty() {
+            for &i in visible {
+                let (tid, acct) = self.thread_key(&self.mails[i]);
+                if self.workspace.is_pinned(&acct, &tid) {
+                    pinned_rows.push(i);
+                } else {
+                    unpinned_rows.push(i);
+                }
+            }
+            pinned_rows.sort_by_key(|&i| std::cmp::Reverse(self.mails[i].timestamp_ms));
+        } else {
+            unpinned_rows.extend_from_slice(visible);
+        }
+        let visible: &[usize] = &unpinned_rows;
+
         let fold_inline = !self.aggregate.draft.is_active()
             && !self.in_scheduled()
             && (inbox_like(self.mailbox) || self.mailbox.base() == View::AllMail)
@@ -2519,7 +2544,7 @@ impl Nimbra {
                         (age.rank(), std::cmp::Reverse(ts))
                     }
                 });
-                let mut out = Vec::new();
+                let mut out: Vec<Slot> = pinned_rows.into_iter().map(Slot::Row).collect();
                 let mut prev_age: Option<Age> = None;
                 for entry in timeline {
                     let age = match entry {
@@ -2546,15 +2571,16 @@ impl Nimbra {
                 return (out, clustered.clusters);
             }
         }
-        let mut slots = slots(
+        let mut out_slots: Vec<Slot> = pinned_rows.into_iter().map(Slot::Row).collect();
+        out_slots.extend(slots(
             visible.iter().map(|&i| (i, self.mails[i].age)),
             self.more().is_some(),
-        );
+        ));
         // Scheduled is ahead in time, soonest first: no groups over it.
         if self.in_scheduled() {
-            slots.retain(|slot| !matches!(slot, Slot::Header(_)));
+            out_slots.retain(|slot| !matches!(slot, Slot::Header(_)));
         }
-        (slots, Vec::new())
+        (out_slots, Vec::new())
     }
 
     /// A thread row's text: the mail text size is the emails' alone, the list keeps its

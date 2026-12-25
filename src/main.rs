@@ -107,6 +107,7 @@ mod ui;
 mod update;
 mod usage;
 mod wallpaper;
+mod workspace;
 // The same on Windows, drawn by the app (its tests run everywhere).
 #[cfg(any(test, target_os = "windows"))]
 mod wallpaper_windows;

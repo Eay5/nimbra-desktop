@@ -102,6 +102,8 @@ pub(super) enum RowAction {
     AggregateDomain,
     /// Adds this email's subject to today's Todo list.
     AddTodo,
+    /// Pins (`true`) or unpins (`false`) this thread to the top of the list.
+    TogglePin(bool),
 }
 
 impl RowAction {
@@ -127,6 +129,8 @@ impl RowAction {
             RowAction::AggregateSender => ("layers", t!("list-aggregate-this-sender")),
             RowAction::AggregateDomain => ("layers", t!("list-aggregate-this-domain")),
             RowAction::AddTodo => ("calendar", t!("todo-add-from-mail")),
+            RowAction::TogglePin(true) => ("map-pin", t!("pin-action-pin")),
+            RowAction::TogglePin(false) => ("map-pin", t!("pin-action-unpin")),
         }
     }
 }
@@ -152,7 +156,8 @@ impl RowAction {
             | RowAction::CopyLink
             | RowAction::AggregateSender
             | RowAction::AggregateDomain
-            | RowAction::AddTodo => return SharedString::default(),
+            | RowAction::AddTodo
+            | RowAction::TogglePin(_) => return SharedString::default(),
         };
         let key = crate::shortcuts::label(id);
         if key.is_empty() {
@@ -3113,6 +3118,11 @@ impl Nimbra {
                         RowAction::Star
                     },
                 ];
+                if !many {
+                    let (tid, acct) = self.thread_key(&self.mails[index]);
+                    let pinned = self.workspace.is_pinned(&acct, &tid);
+                    actions.push(RowAction::TogglePin(!pinned));
+                }
                 if archivable {
                     actions.push(RowAction::Done);
                 }
@@ -4606,6 +4616,7 @@ impl Nimbra {
             | RowAction::AggregateSender
             | RowAction::AggregateDomain
             | RowAction::AddTodo
+            | RowAction::TogglePin(_)
             | RowAction::MoveTo
             | RowAction::Label => {}
         }
@@ -4652,6 +4663,7 @@ impl Nimbra {
             RowAction::AggregateSender => self.quick_aggregate_sender(row, cx),
             RowAction::AggregateDomain => self.quick_aggregate_domain(row, cx),
             RowAction::AddTodo => self.add_mail_to_todo(row, cx),
+            RowAction::TogglePin(_) => self.toggle_pin_row(row, cx),
             RowAction::Note(_) => self.edit_note(row, cx),
             // Opened from `menu_choice`.
             RowAction::MoveTo | RowAction::Label => {}

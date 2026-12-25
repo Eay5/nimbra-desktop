@@ -132,6 +132,9 @@ app-delete-label-also-mail = Also delete emails under this label
 
 sidebar-todo = Schedule
 rail-mail = Mail
+rail-attachments = Files
+rail-contacts = Contacts
+rail-rules = Rules
 rail-settings = Settings
 todo-month-title = { $year }-{ $month }
 todo-today = Today
@@ -154,6 +157,59 @@ todo-countdown-in = In { $n }d
 todo-countdown-ago = { $n }d ago
 todo-add-from-mail = Add to today’s Schedule
 todo-added-from-mail = Added “{ $title }” to today’s Schedule
+
+## Attachments Center, Contacts Hub, Rules, Templates, Pinning & Recent
+
+att-hub-title = Attachments
+att-hub-count = { $n } items
+att-search-placeholder = Search filename, sender, or subject…
+att-cat-all = All
+att-cat-doc = Docs
+att-cat-sheet = Sheets
+att-cat-image = Images
+att-cat-archive = Archives
+att-hub-empty = No matching attachments in current list
+att-hub-unloaded = Pending
+att-hub-open-mail = Open mail
+
+contacts-hub-title = Contacts
+contacts-search-placeholder = Search name, email, or domain…
+contacts-hub-threads = { $n } threads
+contacts-hub-attachments = { $n } with files
+contacts-hub-compose = Compose
+contacts-hub-history = Conversation history
+contacts-hub-empty = No contacts found yet
+
+rules-tab-rules = Auto Rules
+rules-tab-templates = Templates
+rules-run-now = Run rules now (max 100)
+rules-run-none-enabled = No enabled rules
+rules-run-zero = No messages matched any enabled rule
+rules-run-done = Applied rules to { $n } messages
+rules-run-capped = Applied to { $done } ({ $rest } remaining — run again shortly)
+rules-new-title = New rule
+rules-name-placeholder = Rule name (optional)
+rules-match-placeholder = Sender email, @domain, or subject keyword…
+rules-action-read = Mark read
+rules-action-archive = Archive
+rules-action-star = Star
+rules-action-trash = Move to Trash
+rules-add-btn = Add rule
+rules-empty = No rules yet — add one above and click Run rules now
+
+tpl-new-title = New template / quick phrase
+tpl-name-placeholder = Template name
+tpl-body-placeholder = Template body or phrase…
+tpl-add-btn = Add template
+tpl-empty = No templates yet
+tpl-picker-btn = Insert template
+tpl-picker-title = Templates
+
+pin-action-pin = Pin to top
+pin-action-unpin = Unpin
+pin-notice-pinned = Thread pinned to top
+pin-notice-unpinned = Thread unpinned
+recent-filter-pill = Recent
 # A label of Proton Mail, through Proton Mail Bridge (not one of its folders).
 app-delete-proton-label-body = The label is removed from Proton Mail. The mail it was on stays where it is.
 # A folder of Proton Mail, through Proton Mail Bridge: its mail stays in Proton's All Mail.

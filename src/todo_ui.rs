@@ -10,9 +10,10 @@ pub(super) const NAV_RAIL_W: f32 = 52.;
 
 impl Nimbra {
     /// Renders the NetEase MailMaster-style far-left vertical icon rail:
-    /// Mail (邮件), Schedule/Calendar (日程), and bottom Settings (设置).
+    /// Mail (邮件), Attachments (附件), Schedule (日程), Contacts (通讯录),
+    /// Rules & Templates (规则), and bottom Settings (设置).
     pub(super) fn nav_rail(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
-        let in_todo = self.todo.open;
+        let hub = self.workspace.hub;
         let pending_todo = self.todo.today_pending_count();
         let hover = t.hover;
         let selected_bg = t.selected;
@@ -89,12 +90,29 @@ impl Nimbra {
             .border_color(t.border)
             // Mail button (邮件)
             .child(
-                rail_btn("rail-mail", "mail", t!("rail-mail"), !in_todo, None).on_click(
-                    cx.listener(|this, _, _, cx| {
-                        this.close_todo_view();
-                        cx.notify();
-                    }),
-                ),
+                rail_btn(
+                    "rail-mail",
+                    "mail",
+                    t!("rail-mail"),
+                    hub == crate::workspace::ActiveHub::Mail,
+                    None,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.set_hub(crate::workspace::ActiveHub::Mail, cx);
+                })),
+            )
+            // Attachments Center button (附件)
+            .child(
+                rail_btn(
+                    "rail-attachments",
+                    "attach",
+                    t!("rail-attachments"),
+                    hub == crate::workspace::ActiveHub::Attachments,
+                    None,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.set_hub(crate::workspace::ActiveHub::Attachments, cx);
+                })),
             )
             // Schedule / Todo Calendar button (日程)
             .child(
@@ -102,11 +120,37 @@ impl Nimbra {
                     "rail-schedule",
                     "calendar",
                     t!("sidebar-todo"),
-                    in_todo,
+                    hub == crate::workspace::ActiveHub::Schedule,
                     Some(pending_todo),
                 )
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.open_todo_view(cx);
+                    this.set_hub(crate::workspace::ActiveHub::Schedule, cx);
+                })),
+            )
+            // Contacts Hub button (通讯录)
+            .child(
+                rail_btn(
+                    "rail-contacts",
+                    "users",
+                    t!("rail-contacts"),
+                    hub == crate::workspace::ActiveHub::Contacts,
+                    None,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.set_hub(crate::workspace::ActiveHub::Contacts, cx);
+                })),
+            )
+            // Rules & Templates Hub button (规则)
+            .child(
+                rail_btn(
+                    "rail-rules",
+                    "zap",
+                    t!("rail-rules"),
+                    hub == crate::workspace::ActiveHub::Rules,
+                    None,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.set_hub(crate::workspace::ActiveHub::Rules, cx);
                 })),
             )
             .child(div().flex_1())
@@ -127,12 +171,11 @@ impl Nimbra {
     }
 
     pub(super) fn open_todo_view(&mut self, cx: &mut Context<Self>) {
-        self.todo.open = true;
-        self.mail_views.clear();
-        cx.notify();
+        self.set_hub(crate::workspace::ActiveHub::Schedule, cx);
     }
 
     pub(super) fn close_todo_view(&mut self) {
+        self.workspace.hub = crate::workspace::ActiveHub::Mail;
         self.todo.open = false;
     }
 

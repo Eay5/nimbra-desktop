@@ -770,7 +770,7 @@ impl Nimbra {
                             })),
                     ),
             )
-            // Row 2: Quick attribute toggles (Unread / Has attachment)
+            // Row 2: Quick attribute toggles (Unread / Recently viewed / Has attachment)
             .when(tab != FacetTab::Rules, |d| {
                 d.child(
                     div()
@@ -792,14 +792,25 @@ impl Nimbra {
                         )
                         .child(
                             flag_pill(
+                                "agg-flag-recent",
+                                "clock",
+                                t!("recent-filter-pill"),
+                                self.workspace.recent_only,
+                            )
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.workspace.recent_only = !this.workspace.recent_only;
+                                cx.notify();
+                            })),
+                        )
+                        .child(
+                            flag_pill(
                                 "agg-flag-attach",
                                 "attach",
                                 t!("list-aggregate-has-attachment"),
-                                self.aggregate.draft.has_attachment,
+                                self.workspace.attachments_only,
                             )
                             .on_click(cx.listener(|this, _, _, cx| {
-                                this.aggregate.draft.has_attachment =
-                                    !this.aggregate.draft.has_attachment;
+                                this.workspace.attachments_only = !this.workspace.attachments_only;
                                 cx.notify();
                             })),
                         ),
