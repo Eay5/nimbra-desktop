@@ -232,24 +232,139 @@ struct CachedFacets {
     facets: Facets,
 }
 
+/// How the inbox folds emails into inline clusters.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GroupMode {
+    /// Only fold emails matching user-saved custom rules.
+    #[default]
+    Custom,
+    /// Fold custom rules AND automatically fold any sender with 2+ emails.
+    AutoSender,
+    /// Fold custom rules AND automatically fold any sender domain with 2+ emails.
+    AutoDomain,
+}
+
+/// Persisted format for `aggregations.json` (backward-compatible with bare `Vec<AggregationRule>`).
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+struct StoredAggregate {
+    mode: GroupMode,
+    rules: Vec<AggregationRule>,
+}
+
 /// Top-level aggregation state held on `Nimbra`.
 #[derive(Clone, Debug, Default)]
 pub struct AggregateState {
+    pub mode: GroupMode,
     pub rules: Vec<AggregationRule>,
     pub draft: FilterDraft,
-    /// Rule IDs currently expanded inline in the mail list.
+    /// Rule IDs currently expanded inline (legacy fallback).
     pub expanded: HashSet<String>,
+    /// Currently entered cluster subview (`rule_id`), like NetEase MailMaster's group view.
+    pub active_cluster: Option<String>,
     facets_cache: RefCell<Option<CachedFacets>>,
 }
 
 impl AggregateState {
     pub fn load() -> Self {
+        let stored = load_stored();
         Self {
-            rules: load_rules(),
+            mode: stored.mode,
+            rules: stored.rules,
             draft: FilterDraft::default(),
             expanded: HashSet::new(),
+            active_cluster: None,
             facets_cache: RefCell::new(None),
         }
+    }
+
+    pub fn should_fold(&self) -> bool {
+        self.mode != GroupMode::Custom || self.enabled_rules_count() > 0
+    }
+
+    pub fn set_mode(&mut self, mode: GroupMode) {
+        self.mode = mode;
+        self.active_cluster = None;
+        save_stored(&StoredAggregate {
+            mode: self.mode,
+            rules: self.rules.clone(),
+        });
+    }
+
+    pub fn open_cluster(&mut self, rule_id: String) {
+        self.active_cluster = Some(rule_id);
+    }
+
+    pub fn close_cluster(&mut self) {
+        self.active_cluster = None;
+    }
+
+    pub fn quick_add_sender(&mut self, email: &str, display_name: &str) {
+        let norm = normalize_email(email);
+        if norm.is_empty() {
+            return;
+        }
+        if let Some(existing) = self
+            .rules
+            .iter_mut()
+            .find(|r| r.senders.len() == 1 && r.senders[0] == norm && r.domains.is_empty())
+        {
+            existing.enabled = true;
+            save_stored(&StoredAggregate {
+                mode: self.mode,
+                rules: self.rules.clone(),
+            });
+            return;
+        }
+        let name = if display_name.trim().is_empty() {
+            norm.split('@').next().unwrap_or(&norm).to_string()
+        } else {
+            display_name.trim().to_string()
+        };
+        let id = next_rule_id(&self.rules);
+        self.rules.push(AggregationRule {
+            id,
+            name,
+            enabled: true,
+            senders: vec![norm],
+            ..Default::default()
+        });
+        save_stored(&StoredAggregate {
+            mode: self.mode,
+            rules: self.rules.clone(),
+        });
+    }
+
+    pub fn quick_add_domain(&mut self, domain: &str) {
+        let norm = normalize_domain(domain);
+        if norm.is_empty() {
+            return;
+        }
+        if let Some(existing) = self
+            .rules
+            .iter_mut()
+            .find(|r| r.domains.len() == 1 && r.domains[0] == norm && r.senders.is_empty())
+        {
+            existing.enabled = true;
+            save_stored(&StoredAggregate {
+                mode: self.mode,
+                rules: self.rules.clone(),
+            });
+            return;
+        }
+        let id = next_rule_id(&self.rules);
+        self.rules.push(AggregationRule {
+            id,
+            name: format!("@{norm}"),
+            enabled: true,
+            domains: vec![norm],
+            ..Default::default()
+        });
+        save_stored(&StoredAggregate {
+            mode: self.mode,
+            rules: self.rules.clone(),
+        });
     }
 
     /// Returns cached facets for `(mails, indices)`, recomputing only when the mailbox
@@ -288,12 +403,6 @@ impl AggregateState {
         self.expanded.contains(rule_id)
     }
 
-    pub fn toggle_expanded(&mut self, rule_id: &str) {
-        if !self.expanded.remove(rule_id) {
-            self.expanded.insert(rule_id.to_string());
-        }
-    }
-
     pub fn save_draft_as_rule(&mut self, fallback_name: &str) -> bool {
         let id = next_rule_id(&self.rules);
         let Some(rule) = self.draft.to_rule(id, fallback_name) else {
@@ -302,14 +411,20 @@ impl AggregateState {
         self.rules.push(rule);
         self.draft.clear();
         self.draft.tab = FacetTab::Rules;
-        save_rules(&self.rules);
+        save_stored(&StoredAggregate {
+            mode: self.mode,
+            rules: self.rules.clone(),
+        });
         true
     }
 
     pub fn toggle_rule_enabled(&mut self, rule_id: &str) {
         if let Some(rule) = self.rules.iter_mut().find(|r| r.id == rule_id) {
             rule.enabled = !rule.enabled;
-            save_rules(&self.rules);
+            save_stored(&StoredAggregate {
+                mode: self.mode,
+                rules: self.rules.clone(),
+            });
         }
     }
 
@@ -317,8 +432,14 @@ impl AggregateState {
         let before = self.rules.len();
         self.rules.retain(|r| r.id != rule_id);
         self.expanded.remove(rule_id);
+        if self.active_cluster.as_deref() == Some(rule_id) {
+            self.active_cluster = None;
+        }
         if self.rules.len() != before {
-            save_rules(&self.rules);
+            save_stored(&StoredAggregate {
+                mode: self.mode,
+                rules: self.rules.clone(),
+            });
         }
     }
 }
@@ -341,11 +462,12 @@ pub struct Facets {
     pub keywords: Vec<FacetItem>,
 }
 
-/// A folded inline cluster of threads matching one enabled `AggregationRule`.
+/// A folded inline cluster of threads matching one enabled rule or auto-group bucket.
 #[derive(Clone, Debug)]
 pub struct Cluster {
     pub rule_id: String,
     pub name: SharedString,
+    pub is_custom: bool,
     pub rows: Vec<usize>,
     pub unread: usize,
     pub latest_ts: i64,
@@ -585,14 +707,19 @@ fn extract_subject_tags(subject: &str) -> Vec<String> {
     out
 }
 
-/// Partitions `visible` rows into inline clusters (for enabled rules) and ungrouped rows.
-/// Each visible thread belongs to at most one cluster (first enabled matching rule wins).
-pub fn cluster_rows(mails: &[Mail], visible: &[usize], rules: &[AggregationRule]) -> ClusteredRows {
+/// Partitions `visible` rows into inline clusters (custom rules + optional auto-sender/domain
+/// grouping) and ungrouped rows.
+pub fn cluster_rows(
+    mails: &[Mail],
+    visible: &[usize],
+    mode: GroupMode,
+    rules: &[AggregationRule],
+) -> ClusteredRows {
     let enabled: Vec<&AggregationRule> = rules
         .iter()
         .filter(|r| r.enabled && !r.is_empty())
         .collect();
-    if enabled.is_empty() {
+    if enabled.is_empty() && mode == GroupMode::Custom {
         return ClusteredRows {
             clusters: Vec::new(),
             ungrouped: visible.to_vec(),
@@ -600,43 +727,104 @@ pub fn cluster_rows(mails: &[Mail], visible: &[usize], rules: &[AggregationRule]
     }
 
     let mut buckets: Vec<Vec<usize>> = vec![Vec::new(); enabled.len()];
-    let mut ungrouped = Vec::new();
+    let mut remaining = Vec::new();
 
     for &i in visible {
         let Some(mail) = mails.get(i) else { continue };
         if let Some(rule_idx) = enabled.iter().position(|r| r.matches(mail)) {
             buckets[rule_idx].push(i);
         } else {
-            ungrouped.push(i);
+            remaining.push(i);
         }
     }
 
     let mut clusters = Vec::new();
-    for (rule, mut rows) in enabled.into_iter().zip(buckets) {
-        if rows.is_empty() {
-            continue;
+    for (rule, rows) in enabled.into_iter().zip(buckets) {
+        if let Some(c) = build_cluster(mails, rule.id.clone(), rule.name.clone(), true, rows) {
+            clusters.push(c);
         }
-        rows.sort_by_key(|&i| std::cmp::Reverse(mails[i].timestamp_ms));
-        let newest = &mails[rows[0]];
-        let unread = rows.iter().filter(|&&i| mails[i].unread).count();
-        clusters.push(Cluster {
-            rule_id: rule.id.clone(),
-            name: rule.name.clone().into(),
-            rows,
-            unread,
-            latest_ts: newest.timestamp_ms,
-            latest_age: newest.age,
-            latest_time: newest.time.clone(),
-            latest_sender: newest.shown_sender(false),
-            latest_subject: newest.shown_subject(),
-        });
     }
+
+    let ungrouped = match mode {
+        GroupMode::Custom => remaining,
+        GroupMode::AutoSender | GroupMode::AutoDomain => {
+            let mut auto_map: HashMap<String, (String, Vec<usize>)> = HashMap::new();
+            let mut singletons = Vec::new();
+            for i in remaining {
+                let Some(mail) = mails.get(i) else { continue };
+                let email = sender_email_slice(mail);
+                let key_and_name = match mode {
+                    GroupMode::AutoSender if !email.is_empty() => {
+                        let key = email.to_ascii_lowercase();
+                        let name = if mail.names_someone() {
+                            mail.sender.trim().to_string()
+                        } else {
+                            key.clone()
+                        };
+                        Some((format!("auto-sender:{key}"), name))
+                    }
+                    GroupMode::AutoDomain => domain_slice(email).map(|d| {
+                        let d_low = d.to_ascii_lowercase();
+                        (format!("auto-domain:{d_low}"), format!("@{d_low}"))
+                    }),
+                    _ => None,
+                };
+                if let Some((rule_id, name)) = key_and_name {
+                    auto_map
+                        .entry(rule_id)
+                        .or_insert_with(|| (name, Vec::new()))
+                        .1
+                        .push(i);
+                } else {
+                    singletons.push(i);
+                }
+            }
+            for (rule_id, (name, rows)) in auto_map {
+                if rows.len() >= 2 {
+                    if let Some(c) = build_cluster(mails, rule_id, name, false, rows) {
+                        clusters.push(c);
+                    }
+                } else {
+                    singletons.extend(rows);
+                }
+            }
+            singletons
+        }
+    };
+
     clusters.sort_by_key(|c| std::cmp::Reverse(c.latest_ts));
 
     ClusteredRows {
         clusters,
         ungrouped,
     }
+}
+
+fn build_cluster(
+    mails: &[Mail],
+    rule_id: String,
+    name: String,
+    is_custom: bool,
+    mut rows: Vec<usize>,
+) -> Option<Cluster> {
+    if rows.is_empty() {
+        return None;
+    }
+    rows.sort_by_key(|&i| std::cmp::Reverse(mails[i].timestamp_ms));
+    let newest = &mails[rows[0]];
+    let unread = rows.iter().filter(|&&i| mails[i].unread).count();
+    Some(Cluster {
+        rule_id,
+        name: name.into(),
+        is_custom,
+        rows,
+        unread,
+        latest_ts: newest.timestamp_ms,
+        latest_age: newest.age,
+        latest_time: newest.time.clone(),
+        latest_sender: newest.shown_sender(false),
+        latest_subject: newest.shown_subject(),
+    })
 }
 
 fn next_rule_id(rules: &[AggregationRule]) -> String {
@@ -654,16 +842,27 @@ fn rules_path() -> Option<std::path::PathBuf> {
     crate::folders::data_file("aggregations.json")
 }
 
-pub fn load_rules() -> Vec<AggregationRule> {
-    crate::window_frame::kept()
+fn load_stored() -> StoredAggregate {
+    let Some(bytes) = crate::window_frame::kept()
         .then(rules_path)
         .flatten()
         .and_then(|path| std::fs::read(path).ok())
-        .and_then(|bytes| serde_json::from_slice::<Vec<AggregationRule>>(&bytes).ok())
-        .unwrap_or_default()
+    else {
+        return StoredAggregate::default();
+    };
+    if let Ok(stored) = serde_json::from_slice::<StoredAggregate>(&bytes) {
+        return stored;
+    }
+    if let Ok(rules) = serde_json::from_slice::<Vec<AggregationRule>>(&bytes) {
+        return StoredAggregate {
+            mode: GroupMode::Custom,
+            rules,
+        };
+    }
+    StoredAggregate::default()
 }
 
-pub fn save_rules(rules: &[AggregationRule]) {
+fn save_stored(stored: &StoredAggregate) {
     if !crate::window_frame::kept() {
         return;
     }
@@ -673,7 +872,7 @@ pub fn save_rules(rules: &[AggregationRule]) {
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    if let Ok(json) = serde_json::to_vec_pretty(rules) {
+    if let Ok(json) = serde_json::to_vec_pretty(stored) {
         let _ = std::fs::write(path, json);
     }
 }
@@ -786,7 +985,7 @@ mod tests {
             domains: vec!["github.com".into()],
             ..Default::default()
         }];
-        let clustered = cluster_rows(&mails, &visible, &rules);
+        let clustered = cluster_rows(&mails, &visible, GroupMode::Custom, &rules);
         assert_eq!(clustered.clusters.len(), 1);
         assert_eq!(clustered.clusters[0].rows, vec![1, 0]);
         assert_eq!(clustered.clusters[0].unread, 1);

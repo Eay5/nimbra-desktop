@@ -96,6 +96,10 @@ pub(super) enum RowAction {
     CopyLink,
     /// Searches for mail related to the thread (`finder::Related`).
     Find(super::finder::Related),
+    /// Saves a quick aggregation rule folding all emails from this sender.
+    AggregateSender,
+    /// Saves a quick aggregation rule folding all emails from this sender's domain.
+    AggregateDomain,
 }
 
 impl RowAction {
@@ -118,6 +122,8 @@ impl RowAction {
             RowAction::OpenInGmail => ("link", t!("actions-menu-open-in-gmail")),
             RowAction::CopyLink => ("link", t!("actions-menu-copy-nimbra-link")),
             RowAction::Find(related) => (related_icon(related), t!("actions-menu-find-subject")),
+            RowAction::AggregateSender => ("layers", t!("list-aggregate-this-sender")),
+            RowAction::AggregateDomain => ("layers", t!("list-aggregate-this-domain")),
         }
     }
 }
@@ -140,7 +146,9 @@ impl RowAction {
             RowAction::MoveToInbox
             | RowAction::DeleteForever
             | RowAction::OpenInGmail
-            | RowAction::CopyLink => return SharedString::default(),
+            | RowAction::CopyLink
+            | RowAction::AggregateSender
+            | RowAction::AggregateDomain => return SharedString::default(),
         };
         let key = crate::shortcuts::label(id);
         if key.is_empty() {
@@ -3132,6 +3140,10 @@ impl Nimbra {
                 if person.is_some() {
                     actions.push(RowAction::Find(super::finder::Related::From));
                     actions.push(RowAction::Find(super::finder::Related::With));
+                    if !many {
+                        actions.push(RowAction::AggregateSender);
+                        actions.push(RowAction::AggregateDomain);
+                    }
                 }
                 if !many
                     && self
@@ -4586,6 +4598,8 @@ impl Nimbra {
             | RowAction::CopyLink
             | RowAction::Note(_)
             | RowAction::Find(_)
+            | RowAction::AggregateSender
+            | RowAction::AggregateDomain
             | RowAction::MoveTo
             | RowAction::Label => {}
         }
@@ -4629,6 +4643,8 @@ impl Nimbra {
                 }
             }
             RowAction::Find(related) => self.find_related(row, related, cx),
+            RowAction::AggregateSender => self.quick_aggregate_sender(row, cx),
+            RowAction::AggregateDomain => self.quick_aggregate_domain(row, cx),
             RowAction::Note(_) => self.edit_note(row, cx),
             // Opened from `menu_choice`.
             RowAction::MoveTo | RowAction::Label => {}

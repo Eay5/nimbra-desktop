@@ -1711,6 +1711,7 @@ impl Nimbra {
         let agg_open = self.aggregate.draft.open;
         let agg_active = self.aggregate.draft.is_active();
         let agg_rules = self.aggregate.enabled_rules_count();
+        let agg_mode_on = self.aggregate.mode != crate::aggregate::GroupMode::Custom;
         let agg_count_text = if agg_active {
             Some(self.aggregate.draft.active_count().to_string())
         } else if agg_rules > 0 {
@@ -1984,7 +1985,7 @@ impl Nimbra {
                             "layers",
                             &agg_word,
                             agg_count_text.as_deref().map(|n| (n, count_color)),
-                            agg_open || agg_active,
+                            agg_open || agg_active || agg_mode_on,
                             false,
                             agg_w,
                         )
@@ -1992,7 +1993,7 @@ impl Nimbra {
                         .role(gpui::Role::Button)
                         .aria_label(t!("list-aggregate-title"))
                         .aria_expanded(agg_open)
-                        .when(agg_open || agg_active, |d| d.bg(t.selected))
+                        .when(agg_open || agg_active || agg_mode_on, |d| d.bg(t.selected))
                         .cursor_pointer()
                         .tooltip(tip(
                             t.dark,
@@ -2071,6 +2072,13 @@ impl Nimbra {
             .when(self.aggregate.draft.open, |d| {
                 d.child(self.aggregate_panel(t, &visible, cx))
             })
+            .when_some(
+                self.aggregate
+                    .active_cluster
+                    .as_deref()
+                    .and_then(|id| clusters.iter().find(|c| c.rule_id == id)),
+                |d, cluster| d.child(self.cluster_subview_bar(t, cluster, cx)),
+            )
             .children(self.search_heading(t))
             .child(self.rows(t, &slots, &clusters, window, cx))
     }
@@ -2478,10 +2486,21 @@ impl Nimbra {
         let fold_inline = !self.aggregate.draft.is_active()
             && !self.in_scheduled()
             && (inbox_like(self.mailbox) || self.mailbox.base() == View::AllMail)
-            && self.aggregate.enabled_rules_count() > 0;
+            && self.aggregate.should_fold();
         if fold_inline {
-            let clustered =
-                crate::aggregate::cluster_rows(&self.mails, visible, &self.aggregate.rules);
+            let clustered = crate::aggregate::cluster_rows(
+                &self.mails,
+                visible,
+                self.aggregate.mode,
+                &self.aggregate.rules,
+            );
+            // If the user clicked into a cluster subview, show ONLY that cluster's threads cleanly.
+            if let Some(active_id) = self.aggregate.active_cluster.as_deref()
+                && let Some(cluster) = clustered.clusters.iter().find(|c| c.rule_id == active_id)
+            {
+                let sub_slots = slots(cluster.rows.iter().map(|&i| (i, self.mails[i].age)), false);
+                return (sub_slots, clustered.clusters);
+            }
             if !clustered.clusters.is_empty() {
                 enum Entry {
                     Cluster(usize, Age, i64),

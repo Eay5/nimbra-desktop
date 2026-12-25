@@ -477,11 +477,11 @@ enum Ask {
     GrantFullAccess(Granted),
     /// Empty Trash or Spam for good, in these accounts (every account's under All inboxes).
     EmptyBin(mail::Bin, Vec<String>),
-    /// Delete a label (id, name); the mail stays.
-    DeleteLabel(String, String),
+    /// Delete a label (id, name, delete_mail).
+    DeleteLabel(String, String, bool),
     /// Delete a label of every account's (under All inboxes) from the accounts picked:
-    /// its name, and by account its id and whether it is picked.
-    DeleteEveryLabel(String, Vec<(String, String, bool)>),
+    /// its name, by account (id, label_id, picked), and whether to also delete associated mail.
+    DeleteEveryLabel(String, Vec<(String, String, bool)>, bool),
     /// Let an assistant (named) use Nimbra (`mcp`): the server waits for the answer. Closing
     /// the sheet any other way drops it, which the server takes as a no for now.
     AllowAssistant(String, Answer<bool>),
@@ -3315,6 +3315,7 @@ impl Nimbra {
                     ("mira@northwind.studio".into(), "Label_1".into(), true),
                     ("mira.kovac@gmail.com".into(), "Label_2".into(), false),
                 ],
+                false,
             ));
         }
         // NIMBRA_SCREEN=news: the newsletter question, as it asks by itself.
@@ -3620,32 +3621,19 @@ impl Nimbra {
                     t!("app-empty-bin", bin = bin),
                 )
             }
-            Some(Ask::DeleteLabel(id, name)) => {
-                // One of Proton Mail Bridge's labels, or an IMAP tag: the mail it is on stays
-                // in its folders.
+            Some(Ask::DeleteLabel(id, name, delete_mail)) => {
                 let tag = self
                     .labels
                     .iter()
                     .position(|l| l.id == *id)
                     .is_some_and(|index| self.is_tag_view(View::Label(index)));
                 let imap_tag = self.labels.iter().any(|l| l.id == *id && l.is_tag());
-                // One of its folders: Proton keeps the mail in it, in All Mail.
-                let proton_folder = self
-                    .labels
-                    .iter()
-                    .any(|l| l.id == *id && l.proton == Some(crate::keyboard::Proton::Folders));
                 (
                     t!("app-delete-label-title", name = short(name, 30)),
-                    if imap_tag {
-                        t!("app-delete-tag-body")
-                    } else if tag {
-                        t!("app-delete-proton-label-body")
-                    } else if proton_folder {
-                        t!("app-delete-proton-folder-body")
-                    } else if self.folders_hold_mail(&self.account_id) {
-                        t!("app-delete-folder-body")
+                    if *delete_mail {
+                        t!("app-delete-label-with-mail-body")
                     } else {
-                        t!("app-delete-label-body")
+                        t!("app-delete-label-keep-mail-body")
                     },
                     if imap_tag {
                         t!("app-delete-tag")
@@ -3656,9 +3644,13 @@ impl Nimbra {
                     },
                 )
             }
-            Some(Ask::DeleteEveryLabel(name, accounts)) => (
+            Some(Ask::DeleteEveryLabel(name, accounts, delete_mail)) => (
                 t!("app-delete-label-title", name = short(name, 30)),
-                t!("app-delete-every-label-body", n = accounts.len()),
+                if *delete_mail {
+                    t!("app-delete-label-with-mail-body")
+                } else {
+                    t!("app-delete-every-label-body", n = accounts.len())
+                },
                 if self.shows_folders() {
                     t!("app-delete-folder")
                 } else {
@@ -3694,10 +3686,64 @@ impl Nimbra {
             (text_width(&body, 13., crate::theme::SANS, cx) + 2. * 22. + 2. + 2.).clamp(440., 560.);
         // The accounts to delete a label of every account's from, each picked or not, and
         // what deleting it there does to the mail.
+        let delete_mail_toggle = |checked: bool, cx: &mut Context<Self>| {
+            let hover = t.hover;
+            div()
+                .id("delete-label-with-mail")
+                .flex()
+                .items_center()
+                .gap(dp(8.))
+                .px(dp(10.))
+                .py(dp(8.))
+                .rounded(dp(8.))
+                .bg(t.hover)
+                .cursor_pointer()
+                .hover(move |s| s.bg(hover))
+                .child(
+                    div()
+                        .flex_none()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .w(dp(16.))
+                        .h(dp(16.))
+                        .rounded(dp(4.))
+                        .border_1()
+                        .border_color(if checked { t.rose } else { t.border })
+                        .bg(if checked { t.rose } else { t.surface })
+                        .when(checked, |d| d.child(icon("check", 11., gpui::white()))),
+                )
+                .child(
+                    div()
+                        .text_size(dp(12.5))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(if checked { t.rose } else { t.text })
+                        .child(t!("app-delete-label-also-mail")),
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    match &mut this.confirm {
+                        Some(Ask::DeleteLabel(_, _, delete_mail))
+                        | Some(Ask::DeleteEveryLabel(_, _, delete_mail)) => {
+                            *delete_mail = !*delete_mail;
+                        }
+                        _ => {}
+                    }
+                    cx.notify();
+                }))
+        };
         let picker = match &self.confirm {
-            Some(Ask::DeleteEveryLabel(_, accounts)) => {
-                Some(self.label_accounts(t, accounts, cx).into_any_element())
+            Some(Ask::DeleteLabel(_, _, delete_mail)) => {
+                Some(delete_mail_toggle(*delete_mail, cx).into_any_element())
             }
+            Some(Ask::DeleteEveryLabel(_, accounts, delete_mail)) => Some(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(dp(8.))
+                    .child(self.label_accounts(t, accounts, cx))
+                    .child(delete_mail_toggle(*delete_mail, cx))
+                    .into_any_element(),
+            ),
             Some(Ask::SendForAssistant(send)) => {
                 Some(assistant_send_details(t, send).into_any_element())
             }
@@ -3705,7 +3751,7 @@ impl Nimbra {
         };
         let none_picked = matches!(
             &self.confirm,
-            Some(Ask::DeleteEveryLabel(_, accounts)) if !accounts.iter().any(|(_, _, on)| *on)
+            Some(Ask::DeleteEveryLabel(_, accounts, _)) if !accounts.iter().any(|(_, _, on)| *on)
         );
         // Sending is not destructive: the accent's button, with Edit beside it to take the
         // message to the composer (not while one is open: it would open beneath it).
@@ -3823,13 +3869,22 @@ impl Nimbra {
                                             Some(Ask::EmptyBin(bin, accounts)) => {
                                                 this.empty_bin(bin, accounts, cx)
                                             }
-                                            Some(Ask::DeleteLabel(id, _)) => {
-                                                this.delete_label(id, cx)
+                                            Some(Ask::DeleteLabel(id, _, delete_mail)) => {
+                                                this.delete_label(id, delete_mail, cx)
                                             }
-                                            Some(Ask::DeleteEveryLabel(_, accounts)) => {
+                                            Some(Ask::DeleteEveryLabel(
+                                                _,
+                                                accounts,
+                                                delete_mail,
+                                            )) => {
                                                 for (account, id, on) in accounts {
                                                     if on {
-                                                        this.delete_label_in(account, id, cx);
+                                                        this.delete_label_in(
+                                                            account,
+                                                            id,
+                                                            delete_mail,
+                                                            cx,
+                                                        );
                                                     }
                                                 }
                                             }

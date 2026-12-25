@@ -1,7 +1,7 @@
 //! UI for inline folded mail clusters (Way A) and the top aggregation/filter panel.
 
 use super::*;
-use crate::aggregate::{Cluster, FacetItem, FacetTab};
+use crate::aggregate::{Cluster, FacetItem, FacetTab, GroupMode};
 
 /// Height of an inline folded cluster row in the mail list.
 pub(super) const CLUSTER_H: f32 = 58.;
@@ -58,6 +58,218 @@ impl Nimbra {
         cx.notify();
     }
 
+    pub(super) fn quick_aggregate_sender(&mut self, row: usize, cx: &mut Context<Self>) {
+        let Some(mail) = self.mails.get(row) else {
+            return;
+        };
+        let email = crate::aggregate::sender_email(mail);
+        if email.is_empty() {
+            return;
+        }
+        let name = if mail.names_someone() {
+            mail.sender.trim().to_string()
+        } else {
+            email.clone()
+        };
+        self.aggregate.quick_add_sender(&email, &name);
+        self.notice = Some(t!("list-aggregate-added-sender", name = name));
+        cx.notify();
+    }
+
+    pub(super) fn quick_aggregate_domain(&mut self, row: usize, cx: &mut Context<Self>) {
+        let Some(mail) = self.mails.get(row) else {
+            return;
+        };
+        let email = crate::aggregate::sender_email(mail);
+        let Some(domain) = crate::aggregate::sender_domain(&email) else {
+            return;
+        };
+        self.aggregate.quick_add_domain(&domain);
+        self.notice = Some(t!("list-aggregate-added-domain", domain = domain));
+        cx.notify();
+    }
+
+    /// Renders the clean subview header bar when the user clicks into a folded cluster
+    /// (NetEase MailMaster style: back button + group title + Select All / Read / Archive / Delete / Ungroup).
+    pub(super) fn cluster_subview_bar(
+        &self,
+        t: &Theme,
+        cluster: &Cluster,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let hover = t.hover;
+        let rows_select = cluster.rows.clone();
+        let rows_read = cluster.rows.clone();
+        let rows_archive = cluster.rows.clone();
+        let rows_trash = cluster.rows.clone();
+        let rule_id_ungroup = cluster.rule_id.clone();
+        let is_custom = cluster.is_custom;
+        let all_picked =
+            !cluster.rows.is_empty() && cluster.rows.iter().all(|i| self.picked.contains(i));
+        let total = cluster.rows.len();
+        let unread = cluster.unread;
+
+        div()
+            .id("cluster-subview-bar")
+            .flex()
+            .flex_col()
+            .flex_none()
+            .bg(t.surface)
+            .border_b_1()
+            .border_color(t.border)
+            .px(dp(LIST_LEFT))
+            .py(dp(7.))
+            .gap(dp(5.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(dp(6.))
+                    .min_w(dp(0.))
+                    .child(
+                        div()
+                            .id("cluster-subview-back")
+                            .flex_none()
+                            .flex()
+                            .items_center()
+                            .gap(dp(4.))
+                            .px(dp(7.))
+                            .py(dp(3.))
+                            .rounded(dp(6.))
+                            .text_size(dp(12.5))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(t.text2)
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(hover))
+                            .child(icon("back", 14., t.text2))
+                            .child(t!("list-aggregate-back"))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.aggregate.close_cluster();
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(dp(0.))
+                            .truncate()
+                            .text_size(dp(13.5))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(t.text)
+                            .child(cluster.name.clone()),
+                    )
+                    .child(
+                        div()
+                            .flex_none()
+                            .px(dp(6.))
+                            .py(dp(1.))
+                            .rounded(dp(99.))
+                            .bg(t.hover)
+                            .text_size(dp(11.5))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(if unread > 0 { t.violet } else { t.text3 })
+                            .child(if unread > 0 {
+                                format!("{unread}/{total}")
+                            } else {
+                                total.to_string()
+                            }),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(dp(6.))
+                    .child(
+                        div()
+                            .id("cluster-subview-select")
+                            .px(dp(7.))
+                            .py(dp(3.))
+                            .rounded(dp(6.))
+                            .text_size(dp(12.))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(if all_picked { t.violet } else { t.text2 })
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(hover))
+                            .child(if all_picked {
+                                t!("list-aggregate-deselect-all")
+                            } else {
+                                t!("list-aggregate-select-all")
+                            })
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.toggle_select_rows(rows_select.clone(), cx);
+                            })),
+                    )
+                    .when(unread > 0, |d| {
+                        d.child(
+                            div()
+                                .id("cluster-subview-read")
+                                .px(dp(7.))
+                                .py(dp(3.))
+                                .rounded(dp(6.))
+                                .text_size(dp(12.))
+                                .text_color(t.text2)
+                                .cursor_pointer()
+                                .hover(move |s| s.bg(hover))
+                                .child(t!("list-aggregate-mark-read"))
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.mark_rows_read(rows_read.clone(), cx);
+                                })),
+                        )
+                    })
+                    .child(
+                        div()
+                            .id("cluster-subview-archive")
+                            .px(dp(7.))
+                            .py(dp(3.))
+                            .rounded(dp(6.))
+                            .text_size(dp(12.))
+                            .text_color(t.text2)
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(hover))
+                            .child(t!("list-aggregate-archive-all"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.archive_rows(rows_archive.clone(), cx);
+                            })),
+                    )
+                    .child(
+                        div()
+                            .id("cluster-subview-trash")
+                            .px(dp(7.))
+                            .py(dp(3.))
+                            .rounded(dp(6.))
+                            .text_size(dp(12.))
+                            .text_color(t.text2)
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(hover))
+                            .child(t!("list-aggregate-delete-all"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.trash_rows(rows_trash.clone(), cx);
+                            })),
+                    )
+                    .child(div().flex_1())
+                    .when(is_custom, |d| {
+                        d.child(
+                            div()
+                                .id("cluster-subview-ungroup")
+                                .px(dp(7.))
+                                .py(dp(3.))
+                                .rounded(dp(6.))
+                                .text_size(dp(12.))
+                                .text_color(t.rose)
+                                .cursor_pointer()
+                                .hover(move |s| s.bg(hover))
+                                .child(t!("list-aggregate-ungroup"))
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.aggregate.remove_rule(&rule_id_ungroup);
+                                    cx.notify();
+                                })),
+                        )
+                    }),
+            )
+            .into_any_element()
+    }
+
     /// Renders one inline folded cluster row inside the mail list.
     pub(super) fn cluster_row(
         &self,
@@ -66,8 +278,9 @@ impl Nimbra {
         cluster: &Cluster,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let expanded = self.aggregate.is_expanded(&cluster.rule_id);
         let rule_id = cluster.rule_id.clone();
+        let rule_id_ungroup = cluster.rule_id.clone();
+        let is_custom = cluster.is_custom;
         let rows_for_select = cluster.rows.clone();
         let rows_for_read = cluster.rows.clone();
         let rows_for_archive = cluster.rows.clone();
@@ -77,7 +290,7 @@ impl Nimbra {
         let total = cluster.rows.len();
         let unread = cluster.unread;
         let has_unread = unread > 0;
-        let bg = if expanded { t.selected } else { t.hover };
+        let bg = t.hover;
         let hover = t.selected;
         let action_hover = t.surface;
         let preview = if cluster.latest_sender.is_empty() {
@@ -90,7 +303,6 @@ impl Nimbra {
             .id(("cluster-row", idx))
             .role(gpui::Role::Button)
             .aria_label(cluster.name.clone())
-            .aria_expanded(expanded)
             .flex()
             .flex_none()
             .items_center()
@@ -102,7 +314,7 @@ impl Nimbra {
             .cursor_pointer()
             .hover(move |s| s.bg(hover))
             .on_click(cx.listener(move |this, _, _, cx| {
-                this.aggregate.toggle_expanded(&rule_id);
+                this.aggregate.open_cluster(rule_id.clone());
                 cx.notify();
             }))
             // Left: select-all checkbox + layers/chevron badge
@@ -143,11 +355,7 @@ impl Nimbra {
                     .h(dp(28.))
                     .rounded(dp(8.))
                     .bg(t.surface)
-                    .child(icon(
-                        if expanded { "down" } else { "layers" },
-                        15.,
-                        t.violet,
-                    )),
+                    .child(icon("layers", 15., t.violet)),
             )
             // Middle: name + count + latest preview
             .child(
@@ -275,7 +483,29 @@ impl Nimbra {
                                 cx.stop_propagation();
                                 this.trash_rows(rows_for_trash.clone(), cx);
                             })),
-                    ),
+                    )
+                    .when(is_custom, |d| {
+                        d.child(
+                            div()
+                                .id(("cluster-ungroup", idx))
+                                .flex_none()
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .w(dp(26.))
+                                .h(dp(26.))
+                                .rounded(dp(6.))
+                                .cursor_pointer()
+                                .hover(move |s| s.bg(action_hover))
+                                .tooltip(tip(t.dark, t!("list-aggregate-ungroup"), ""))
+                                .child(icon("x", 13., t.text3))
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    cx.stop_propagation();
+                                    this.aggregate.remove_rule(&rule_id_ungroup);
+                                    cx.notify();
+                                })),
+                        )
+                    }),
             )
             .into_any_element()
     }
@@ -396,6 +626,69 @@ impl Nimbra {
             .px(dp(LIST_LEFT))
             .py(dp(8.))
             .gap(dp(6.))
+            // Row 0: Inbox auto-aggregation mode switcher (Custom / Auto by Sender / Auto by Domain)
+            .child({
+                let cur_mode = self.aggregate.mode;
+                let mode_pill = |id: &'static str,
+                                 label: SharedString,
+                                 target: GroupMode,
+                                 cx: &mut Context<Self>| {
+                    let on = cur_mode == target;
+                    div()
+                        .id(id)
+                        .flex_none()
+                        .px(dp(8.))
+                        .py(dp(3.))
+                        .rounded(dp(6.))
+                        .text_size(dp(11.5))
+                        .font_weight(if on {
+                            FontWeight::SEMIBOLD
+                        } else {
+                            FontWeight::MEDIUM
+                        })
+                        .text_color(if on { t.violet } else { t.text3 })
+                        .when(on, |d| d.bg(selected_bg))
+                        .when(!on, |d| d.hover(move |s| s.bg(hover)))
+                        .cursor_pointer()
+                        .child(label)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.aggregate.set_mode(target);
+                            cx.notify();
+                        }))
+                };
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(dp(4.))
+                    .pb(dp(4.))
+                    .border_b_1()
+                    .border_color(t.border)
+                    .child(
+                        div()
+                            .flex_none()
+                            .text_size(dp(11.5))
+                            .text_color(t.text3)
+                            .child(t!("list-aggregate-mode-label")),
+                    )
+                    .child(mode_pill(
+                        "agg-mode-custom",
+                        t!("list-aggregate-mode-custom"),
+                        GroupMode::Custom,
+                        cx,
+                    ))
+                    .child(mode_pill(
+                        "agg-mode-sender",
+                        t!("list-aggregate-mode-sender"),
+                        GroupMode::AutoSender,
+                        cx,
+                    ))
+                    .child(mode_pill(
+                        "agg-mode-domain",
+                        t!("list-aggregate-mode-domain"),
+                        GroupMode::AutoDomain,
+                        cx,
+                    ))
+            })
             // Row 1: Tabs + close
             .child(
                 div()

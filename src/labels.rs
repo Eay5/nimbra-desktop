@@ -440,17 +440,31 @@ impl Nimbra {
     }
 
     /// Deletes the account shown's label `id`.
-    pub(super) fn delete_label(&mut self, id: String, cx: &mut Context<Self>) {
+    pub(super) fn delete_label(&mut self, id: String, delete_mail: bool, cx: &mut Context<Self>) {
         let account = self.account_id.clone();
-        self.delete_label_in(account, id, cx);
+        self.delete_label_in(account, id, delete_mail, cx);
     }
 
     /// Deletes `account`'s label `id` on its server, and from the lists here: the account
     /// shown's, or another's as kept (under All inboxes).
-    pub(super) fn delete_label_in(&mut self, account: String, id: String, cx: &mut Context<Self>) {
+    /// When `delete_mail` is true, threads under this label are trashed first;
+    /// when false on an IMAP folder that holds mail, threads are moved back to Inbox first
+    /// so no mail is lost and non-empty folders can be deleted cleanly.
+    pub(super) fn delete_label_in(
+        &mut self,
+        account: String,
+        id: String,
+        delete_mail: bool,
+        cx: &mut Context<Self>,
+    ) {
         let Some(client) = self.client_for(Some(&account)) else {
             return;
         };
+        let is_tag = self
+            .labels_of(&account)
+            .iter()
+            .any(|l| l.id == id && l.is_tag());
+        let move_out_first = !delete_mail && self.folders_hold_mail(&account) && !is_tag;
         let working = self.writes.begin();
         cx.spawn(async move |this, cx| {
             let label = id.clone();
@@ -458,6 +472,38 @@ impl Nimbra {
                 .background_executor()
                 .spawn(async move {
                     let _working = working;
+                    if delete_mail || move_out_first {
+                        let change = if delete_mail {
+                            mail::Change::Trash
+                        } else {
+                            mail::Change::Unarchive
+                        };
+                        for _ in 0..50 {
+                            let Ok(page) = nimbra_core::listing::first_page(
+                                &*client,
+                                View::Label(0),
+                                Some(&label),
+                                100,
+                                false,
+                                &[],
+                                false,
+                            ) else {
+                                break;
+                            };
+                            if page.threads.is_empty() {
+                                break;
+                            }
+                            let mut moved_any = false;
+                            for thread in &page.threads {
+                                if client.change(&thread.id, change).is_ok() {
+                                    moved_any = true;
+                                }
+                            }
+                            if !moved_any {
+                                break;
+                            }
+                        }
+                    }
                     client.delete_label(&label)
                 })
                 .await;
@@ -529,7 +575,7 @@ impl Nimbra {
             .into_iter()
             .map(|(account, id)| (account, id, true))
             .collect();
-        self.confirm = Some(Ask::DeleteEveryLabel(label.name, accounts));
+        self.confirm = Some(Ask::DeleteEveryLabel(label.name, accounts, false));
         cx.notify();
     }
 
@@ -646,7 +692,7 @@ impl Nimbra {
                             .when(on, |d| d.child(icon("done", 12., gpui::white()))),
                     )
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        if let Some(Ask::DeleteEveryLabel(_, accounts)) = &mut this.confirm
+                        if let Some(Ask::DeleteEveryLabel(_, accounts, _)) = &mut this.confirm
                             && let Some(row) = accounts.get_mut(i)
                         {
                             row.2 = !row.2;
