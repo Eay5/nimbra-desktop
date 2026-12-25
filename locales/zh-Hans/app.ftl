@@ -127,6 +127,8 @@ app-delete-label-also-mail = 同时删除该标签下的关联邮件
 ## 日程、倒数日与农历节假日日历
 
 sidebar-todo = 日程
+rail-mail = 邮件
+rail-settings = 设置
 todo-month-title = { $year }年{ $month }月
 todo-today = 今天
 todo-new = 新建

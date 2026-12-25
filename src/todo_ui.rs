@@ -5,7 +5,127 @@ use chrono::{Datelike, Local, NaiveDate};
 use super::*;
 use crate::todo::{TodoCategory, day_meta, month_grid};
 
+/// Width of the far-left primary navigation rail (邮件 / 日程 / 设置).
+pub(super) const NAV_RAIL_W: f32 = 52.;
+
 impl Nimbra {
+    /// Renders the NetEase MailMaster-style far-left vertical icon rail:
+    /// Mail (邮件), Schedule/Calendar (日程), and bottom Settings (设置).
+    pub(super) fn nav_rail(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
+        let in_todo = self.todo.open;
+        let pending_todo = self.todo.today_pending_count();
+        let hover = t.hover;
+        let selected_bg = t.selected;
+
+        let rail_btn = |id: &'static str,
+                        glyph: &'static str,
+                        label: SharedString,
+                        active: bool,
+                        badge: Option<usize>| {
+            div()
+                .id(id)
+                .role(gpui::Role::Button)
+                .aria_label(label.clone())
+                .relative()
+                .flex_none()
+                .flex()
+                .flex_col()
+                .items_center()
+                .justify_center()
+                .gap(dp(2.))
+                .w(dp(40.))
+                .h(dp(42.))
+                .rounded(dp(10.))
+                .cursor_pointer()
+                .when(active, |d| d.bg(selected_bg))
+                .when(!active, |d| d.hover(move |s| s.bg(hover)))
+                .tooltip(tip(t.dark, label.clone(), ""))
+                .child(icon(glyph, 19., if active { t.violet } else { t.text2 }))
+                .child(
+                    div()
+                        .text_size(dp(10.))
+                        .font_weight(if active {
+                            FontWeight::SEMIBOLD
+                        } else {
+                            FontWeight::MEDIUM
+                        })
+                        .text_color(if active { t.violet } else { t.text3 })
+                        .child(label),
+                )
+                .when_some(badge.filter(|&n| n > 0), |d, n| {
+                    d.child(
+                        div()
+                            .absolute()
+                            .top(dp(2.))
+                            .right(dp(2.))
+                            .px(dp(4.))
+                            .rounded(dp(99.))
+                            .bg(t.rose)
+                            .text_size(dp(9.5))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(gpui::white())
+                            .child(if n > 99 {
+                                "99+".to_string()
+                            } else {
+                                n.to_string()
+                            }),
+                    )
+                })
+        };
+
+        div()
+            .id("nav-rail")
+            .flex()
+            .flex_col()
+            .flex_none()
+            .items_center()
+            .w(dp(NAV_RAIL_W))
+            .h_full()
+            .pt(dp(14.))
+            .pb(dp(14.))
+            .gap(dp(8.))
+            .bg(t.surface)
+            .border_r_1()
+            .border_color(t.border)
+            // Mail button (邮件)
+            .child(
+                rail_btn("rail-mail", "mail", t!("rail-mail"), !in_todo, None).on_click(
+                    cx.listener(|this, _, _, cx| {
+                        this.close_todo_view();
+                        cx.notify();
+                    }),
+                ),
+            )
+            // Schedule / Todo Calendar button (日程)
+            .child(
+                rail_btn(
+                    "rail-schedule",
+                    "calendar",
+                    t!("sidebar-todo"),
+                    in_todo,
+                    Some(pending_todo),
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.open_todo_view(cx);
+                })),
+            )
+            .child(div().flex_1())
+            // Settings button (设置)
+            .child(
+                rail_btn(
+                    "rail-settings",
+                    "settings",
+                    t!("rail-settings"),
+                    false,
+                    None,
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.open_settings(cx);
+                })),
+            )
+            .into_any_element()
+    }
+
     pub(super) fn open_todo_view(&mut self, cx: &mut Context<Self>) {
         self.todo.open = true;
         self.mail_views.clear();

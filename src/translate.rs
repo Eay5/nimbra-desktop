@@ -3,17 +3,23 @@
 //! detection, bilingual paragraph pairing, and persistent local caching (`translations.json`).
 
 use std::collections::{HashMap, HashSet};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest as _, Sha256};
 
 use crate::data::Mail;
 
 const EDGE_TRANSLATE_URL: &str = "https://edge.microsoft.com/translate/translatetext?from=&to=";
+const BAIDU_TRANSLATE_URL: &str = "https://fanyi-api.baidu.com/api/trans/vip/translate";
+const YOUDAO_TRANSLATE_URL: &str = "https://openapi.youdao.com/api";
+const GOOGLE_TRANSLATE_URL: &str = "https://translate.googleapis.com/translate_a/single";
+const LEGACY_DEFAULT_ENDPOINT: &str = "https://api.deepseek.com/v1";
 const DEFAULT_TARGET_LANG: &str = "zh-Hans";
 const MAX_PARAGRAPHS: usize = 80;
 const MAX_CHARS_PER_REQUEST: usize = 16_000;
 const MAX_CACHE_ENTRIES: usize = 200;
+const MAX_CHUNK_CHARS: usize = 3_800;
 
 /// Display mode for a translated email in the reading pane.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -120,20 +126,30 @@ impl TranslateState {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TranslateProvider {
-    /// OpenAI-compatible API (DeepSeek, SiliconFlow, Zhipu GLM, OpenAI, OpenRouter, Ollama).
-    OpenAiCompat,
+    /// Baidu Translate Open API (1M chars/month free, direct access in Mainland China).
+    #[default]
+    Baidu,
+    /// Youdao Zhiyun Translate API (same engine as NetEase MailMaster, direct access in China).
+    Youdao,
     /// DeepL API (Free `:fx` or Pro, or custom DeepLX endpoint).
     DeepL,
-    /// Microsoft Edge free direct endpoint (no API key).
-    #[default]
+    /// Google Translate public endpoint or custom proxy URL.
+    Google,
+    /// OpenAI-compatible AI API (optional: DeepSeek, SiliconFlow, Zhipu GLM, Ollama, etc.).
+    OpenAiCompat,
+    /// Legacy Microsoft Edge free endpoint kept for backward-compatible config deserialization.
+    #[serde(alias = "edge_free")]
     EdgeFree,
 }
 
 impl TranslateProvider {
     pub fn id(self) -> &'static str {
         match self {
-            TranslateProvider::OpenAiCompat => "openai",
+            TranslateProvider::Baidu => "baidu",
+            TranslateProvider::Youdao => "youdao",
             TranslateProvider::DeepL => "deepl",
+            TranslateProvider::Google => "google",
+            TranslateProvider::OpenAiCompat => "openai",
             TranslateProvider::EdgeFree => "edge",
         }
     }
@@ -144,10 +160,13 @@ impl TranslateProvider {
 #[serde(default)]
 pub struct TranslateConfig {
     pub provider: TranslateProvider,
-    /// Base URL for OpenAI-compatible API (e.g. `https://api.deepseek.com/v1`) or custom DeepL URL.
+    /// APP ID (Baidu) or appKey (Youdao).
+    pub app_id: String,
+    /// Custom endpoint URL (DeepLX / Google proxy / OpenAI-compatible Base URL).
     pub endpoint: String,
+    /// Secret Key (Baidu), appSecret (Youdao), DeepL Auth Key, or OpenAI-compatible API Key.
     pub api_key: String,
-    /// Model name for OpenAI-compatible API (e.g. `deepseek-chat`, `glm-4-flash`).
+    /// Model name for OpenAI-compatible AI API (e.g. `deepseek-chat`, `glm-4-flash`).
     pub model: String,
     /// Target language code (`zh-Hans`, `zh-Hant`, `en`, `ja`).
     pub target_lang: String,
@@ -156,8 +175,9 @@ pub struct TranslateConfig {
 impl Default for TranslateConfig {
     fn default() -> Self {
         Self {
-            provider: TranslateProvider::EdgeFree,
-            endpoint: "https://api.deepseek.com/v1".to_string(),
+            provider: TranslateProvider::Baidu,
+            app_id: String::new(),
+            endpoint: String::new(),
             api_key: String::new(),
             model: "deepseek-chat".to_string(),
             target_lang: DEFAULT_TARGET_LANG.to_string(),
@@ -175,12 +195,39 @@ impl TranslateConfig {
         }
     }
 
+    pub fn baidu_target(&self) -> &'static str {
+        match self.target_lang.as_str() {
+            "zh-Hant" => "cht",
+            "en" => "en",
+            "ja" => "jp",
+            _ => "zh",
+        }
+    }
+
+    pub fn youdao_target(&self) -> &'static str {
+        match self.target_lang.as_str() {
+            "zh-Hant" => "zh-CHT",
+            "en" => "en",
+            "ja" => "ja",
+            _ => "zh-CHS",
+        }
+    }
+
     pub fn deepl_target(&self) -> &'static str {
         match self.target_lang.as_str() {
             "zh-Hant" => "ZH-HANT",
             "en" => "EN",
             "ja" => "JA",
             _ => "ZH-HANS",
+        }
+    }
+
+    pub fn google_target(&self) -> &'static str {
+        match self.target_lang.as_str() {
+            "zh-Hant" => "zh-TW",
+            "en" => "en",
+            "ja" => "ja",
+            _ => "zh-CN",
         }
     }
 }
@@ -472,8 +519,11 @@ pub fn translate_mail_with(
     batch.extend(paragraphs.iter().cloned());
 
     let translated = match cfg.provider {
-        TranslateProvider::OpenAiCompat => translate_openai_batch(cfg, &batch)?,
+        TranslateProvider::Baidu => translate_baidu_batch(cfg, &batch)?,
+        TranslateProvider::Youdao => translate_youdao_batch(cfg, &batch)?,
         TranslateProvider::DeepL => translate_deepl_batch(cfg, &batch)?,
+        TranslateProvider::Google => translate_google_batch(cfg, &batch)?,
+        TranslateProvider::OpenAiCompat => translate_openai_batch(cfg, &batch)?,
         TranslateProvider::EdgeFree => translate_edge_batch(&batch, &cfg.target_lang)?,
     };
     let subject_translated = translated
@@ -583,7 +633,7 @@ fn translate_deepl_batch(cfg: &TranslateConfig, texts: &[String]) -> Result<Vec<
     }
     let key = cfg.api_key.trim();
     let custom = cfg.endpoint.trim();
-    let url = if !custom.is_empty() && custom != "https://api.deepseek.com/v1" {
+    let url = if !custom.is_empty() && custom != LEGACY_DEFAULT_ENDPOINT {
         custom.to_string()
     } else if key.ends_with(":fx") {
         "https://api-free.deepl.com/v2/translate".to_string()
@@ -625,6 +675,341 @@ fn translate_deepl_batch(cfg: &TranslateConfig, texts: &[String]) -> Result<Vec<
     let parsed: DeepLResp =
         serde_json::from_str(&raw).map_err(|e| format!("解析 DeepL 响应失败：{e}"))?;
     Ok(parsed.translations.into_iter().map(|t| t.text).collect())
+}
+
+fn unix_secs_and_nanos() -> (u64, u128) {
+    let dur = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    (dur.as_secs(), dur.as_nanos())
+}
+
+fn hex_lower(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        use std::fmt::Write as _;
+        let _ = write!(&mut out, "{b:02x}");
+    }
+    out
+}
+
+/// Self-contained RFC 1321 MD5 implementation (used only for Baidu Translate API signing).
+fn md5_hex(input: &[u8]) -> String {
+    #[rustfmt::skip]
+    const K: [u32; 64] = [
+        0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee,
+        0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+        0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be,
+        0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+        0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa,
+        0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+        0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed,
+        0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+        0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c,
+        0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+        0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05,
+        0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+        0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039,
+        0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+        0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1,
+        0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391,
+    ];
+    #[rustfmt::skip]
+    const R: [u32; 64] = [
+        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+        5,  9, 14, 20, 5,  9, 14, 20, 5,  9, 14, 20, 5,  9, 14, 20,
+        4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+        6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+    ];
+
+    let mut data = input.to_vec();
+    let bit_len = (input.len() as u64).wrapping_mul(8);
+    data.push(0x80);
+    while (data.len() % 64) != 56 {
+        data.push(0);
+    }
+    data.extend_from_slice(&bit_len.to_le_bytes());
+
+    let mut a0: u32 = 0x67452301;
+    let mut b0: u32 = 0xefcdab89;
+    let mut c0: u32 = 0x98badcfe;
+    let mut d0: u32 = 0x10325476;
+
+    for chunk in data.chunks_exact(64) {
+        let mut m = [0u32; 16];
+        for (slot, word) in m.iter_mut().zip(chunk.chunks_exact(4)) {
+            *slot = u32::from_le_bytes([word[0], word[1], word[2], word[3]]);
+        }
+        let (mut a, mut b, mut c, mut d) = (a0, b0, c0, d0);
+        for (i, (&k, &r)) in K.iter().zip(R.iter()).enumerate() {
+            let (f, g) = match i {
+                0..=15 => ((b & c) | (!b & d), i),
+                16..=31 => ((d & b) | (!d & c), (5 * i + 1) % 16),
+                32..=47 => (b ^ c ^ d, (3 * i + 5) % 16),
+                _ => (c ^ (b | !d), (7 * i) % 16),
+            };
+            let temp = d;
+            d = c;
+            c = b;
+            let sum = a.wrapping_add(f).wrapping_add(k).wrapping_add(m[g]);
+            b = b.wrapping_add(sum.rotate_left(r));
+            a = temp;
+        }
+        a0 = a0.wrapping_add(a);
+        b0 = b0.wrapping_add(b);
+        c0 = c0.wrapping_add(c);
+        d0 = d0.wrapping_add(d);
+    }
+
+    let mut digest = [0u8; 16];
+    digest[0..4].copy_from_slice(&a0.to_le_bytes());
+    digest[4..8].copy_from_slice(&b0.to_le_bytes());
+    digest[8..12].copy_from_slice(&c0.to_le_bytes());
+    digest[12..16].copy_from_slice(&d0.to_le_bytes());
+    hex_lower(&digest)
+}
+
+/// Splits `texts` into newline-joined chunks bounded by `MAX_CHUNK_CHARS`, preserving item count.
+fn chunk_texts(texts: &[String]) -> Vec<Vec<String>> {
+    let mut chunks: Vec<Vec<String>> = Vec::new();
+    let mut current: Vec<String> = Vec::new();
+    let mut cur_len = 0usize;
+    for t in texts {
+        let cleaned = t.replace(['\r', '\n'], " ");
+        let len = cleaned.chars().count();
+        if !current.is_empty() && cur_len + len + 1 > MAX_CHUNK_CHARS {
+            chunks.push(current);
+            current = Vec::new();
+            cur_len = 0;
+        }
+        cur_len += len + 1;
+        current.push(cleaned);
+    }
+    if !current.is_empty() {
+        chunks.push(current);
+    }
+    chunks
+}
+
+fn translate_baidu_batch(cfg: &TranslateConfig, texts: &[String]) -> Result<Vec<String>, String> {
+    if texts.is_empty() {
+        return Ok(Vec::new());
+    }
+    let app_id = cfg.app_id.trim();
+    let secret = cfg.api_key.trim();
+    if app_id.is_empty() || secret.is_empty() {
+        return Err("请先在「设置 › 翻译」中填写百度翻译 APP ID 和密钥".to_string());
+    }
+
+    let agent = crate::http::agent(
+        crate::http::settings()
+            .timeout_global(Some(Duration::from_secs(30)))
+            .user_agent(concat!("Nimbra/", env!("CARGO_PKG_VERSION")))
+            .build(),
+    );
+
+    let mut out = Vec::with_capacity(texts.len());
+    for chunk in chunk_texts(texts) {
+        let q = chunk.join("\n");
+        let (_, nanos) = unix_secs_and_nanos();
+        let salt = nanos.to_string();
+        let sign = md5_hex(format!("{app_id}{q}{salt}{secret}").as_bytes());
+        let body = url::form_urlencoded::Serializer::new(String::new())
+            .append_pair("q", &q)
+            .append_pair("from", "auto")
+            .append_pair("to", cfg.baidu_target())
+            .append_pair("appid", app_id)
+            .append_pair("salt", &salt)
+            .append_pair("sign", &sign)
+            .finish();
+
+        let mut resp = agent
+            .post(BAIDU_TRANSLATE_URL)
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .send(body.as_bytes())
+            .map_err(|e| format!("百度翻译请求失败：{e}"))?;
+        let raw = resp
+            .body_mut()
+            .read_to_string()
+            .map_err(|e| format!("读取百度翻译响应失败：{e}"))?;
+        let mut parsed = parse_baidu_response(&raw)?;
+        parsed.resize_with(chunk.len(), String::new);
+        out.extend(parsed);
+    }
+    Ok(out)
+}
+
+fn parse_baidu_response(raw: &str) -> Result<Vec<String>, String> {
+    #[derive(Deserialize)]
+    struct BaiduResp {
+        error_code: Option<String>,
+        error_msg: Option<String>,
+        trans_result: Option<Vec<BaiduItem>>,
+    }
+    #[derive(Deserialize)]
+    struct BaiduItem {
+        dst: String,
+    }
+    let parsed: BaiduResp =
+        serde_json::from_str(raw).map_err(|e| format!("解析百度翻译响应失败：{e}"))?;
+    if let Some(code) = parsed.error_code
+        && code != "52000"
+    {
+        let msg = parsed.error_msg.unwrap_or_default();
+        return Err(format!("百度翻译错误 ({code})：{msg}"));
+    }
+    let items = parsed
+        .trans_result
+        .ok_or_else(|| "百度翻译响应缺少 trans_result".to_string())?;
+    Ok(items.into_iter().map(|i| i.dst).collect())
+}
+
+fn youdao_input(q: &str) -> String {
+    let chars: Vec<char> = q.chars().collect();
+    if chars.len() <= 20 {
+        q.to_string()
+    } else {
+        let head: String = chars[..10].iter().collect();
+        let tail: String = chars[chars.len() - 10..].iter().collect();
+        format!("{head}{}{tail}", chars.len())
+    }
+}
+
+fn translate_youdao_batch(cfg: &TranslateConfig, texts: &[String]) -> Result<Vec<String>, String> {
+    if texts.is_empty() {
+        return Ok(Vec::new());
+    }
+    let app_id = cfg.app_id.trim();
+    let secret = cfg.api_key.trim();
+    if app_id.is_empty() || secret.is_empty() {
+        return Err("请先在「设置 › 翻译」中填写有道智云应用 ID (appKey) 和应用密钥".to_string());
+    }
+
+    let agent = crate::http::agent(
+        crate::http::settings()
+            .timeout_global(Some(Duration::from_secs(30)))
+            .user_agent(concat!("Nimbra/", env!("CARGO_PKG_VERSION")))
+            .build(),
+    );
+
+    let mut out = Vec::with_capacity(texts.len());
+    for chunk in chunk_texts(texts) {
+        let q = chunk.join("\n");
+        let (secs, nanos) = unix_secs_and_nanos();
+        let curtime = secs.to_string();
+        let salt = nanos.to_string();
+        let input = youdao_input(&q);
+        let sign_src = format!("{app_id}{input}{salt}{curtime}{secret}");
+        let sign = hex_lower(&Sha256::digest(sign_src.as_bytes()));
+        let body = url::form_urlencoded::Serializer::new(String::new())
+            .append_pair("q", &q)
+            .append_pair("from", "auto")
+            .append_pair("to", cfg.youdao_target())
+            .append_pair("appKey", app_id)
+            .append_pair("salt", &salt)
+            .append_pair("sign", &sign)
+            .append_pair("signType", "v3")
+            .append_pair("curtime", &curtime)
+            .finish();
+
+        let mut resp = agent
+            .post(YOUDAO_TRANSLATE_URL)
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .send(body.as_bytes())
+            .map_err(|e| format!("有道翻译请求失败：{e}"))?;
+        let raw = resp
+            .body_mut()
+            .read_to_string()
+            .map_err(|e| format!("读取有道翻译响应失败：{e}"))?;
+        let joined = parse_youdao_response(&raw)?;
+        let mut lines: Vec<String> = joined.split('\n').map(|s| s.trim().to_string()).collect();
+        lines.resize_with(chunk.len(), String::new);
+        out.extend(lines);
+    }
+    Ok(out)
+}
+
+fn parse_youdao_response(raw: &str) -> Result<String, String> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct YoudaoResp {
+        error_code: Option<String>,
+        translation: Option<Vec<String>>,
+    }
+    let parsed: YoudaoResp =
+        serde_json::from_str(raw).map_err(|e| format!("解析有道翻译响应失败：{e}"))?;
+    if let Some(code) = parsed.error_code
+        && code != "0"
+    {
+        return Err(format!("有道翻译错误码：{code}"));
+    }
+    parsed
+        .translation
+        .and_then(|mut v| (!v.is_empty()).then(|| v.remove(0)))
+        .ok_or_else(|| "有道翻译响应缺少 translation".to_string())
+}
+
+fn translate_google_batch(cfg: &TranslateConfig, texts: &[String]) -> Result<Vec<String>, String> {
+    if texts.is_empty() {
+        return Ok(Vec::new());
+    }
+    let custom = cfg.endpoint.trim().trim_end_matches('/');
+    let base = if !custom.is_empty() && custom != LEGACY_DEFAULT_ENDPOINT {
+        if custom.contains("/translate_a/single") {
+            custom.to_string()
+        } else {
+            format!("{custom}/translate_a/single")
+        }
+    } else {
+        GOOGLE_TRANSLATE_URL.to_string()
+    };
+
+    let agent = crate::http::agent(
+        crate::http::settings()
+            .timeout_global(Some(Duration::from_secs(20)))
+            .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+            .build(),
+    );
+
+    let mut out = Vec::with_capacity(texts.len());
+    for chunk in chunk_texts(texts) {
+        let q = chunk.join("\n");
+        let url = format!("{base}?client=gtx&sl=auto&tl={}&dt=t", cfg.google_target());
+        let body = url::form_urlencoded::Serializer::new(String::new())
+            .append_pair("q", &q)
+            .finish();
+
+        let mut resp = agent
+            .post(&url)
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .send(body.as_bytes())
+            .map_err(|e| format!("Google 翻译请求失败：{e}"))?;
+        let raw = resp
+            .body_mut()
+            .read_to_string()
+            .map_err(|e| format!("读取 Google 翻译响应失败：{e}"))?;
+        let joined = parse_google_response(&raw)?;
+        let mut lines: Vec<String> = joined.split('\n').map(|s| s.trim().to_string()).collect();
+        lines.resize_with(chunk.len(), String::new);
+        out.extend(lines);
+    }
+    Ok(out)
+}
+
+fn parse_google_response(raw: &str) -> Result<String, String> {
+    let v: serde_json::Value =
+        serde_json::from_str(raw).map_err(|e| format!("解析 Google 翻译响应失败：{e}"))?;
+    let segs = v
+        .get(0)
+        .and_then(|x| x.as_array())
+        .ok_or_else(|| "Google 翻译响应格式异常".to_string())?;
+    let mut text = String::new();
+    for seg in segs {
+        if let Some(part) = seg.get(0).and_then(|s| s.as_str()) {
+            text.push_str(part);
+        }
+    }
+    Ok(text)
 }
 
 fn translate_edge_batch(texts: &[String], to: &str) -> Result<Vec<String>, String> {
@@ -740,5 +1125,30 @@ mod tests {
         ]"#;
         let out = parse_edge_response(raw).unwrap();
         assert_eq!(out, vec!["欢迎使用 Nimbra", "这是一封测试邮件。"]);
+    }
+
+    #[test]
+    fn md5_matches_rfc1321_vector() {
+        assert_eq!(md5_hex(b"hello"), "5d41402abc4b2a76b9719d911017c592");
+        assert_eq!(md5_hex(b""), "d41d8cd98f00b204e9800998ecf8427e");
+    }
+
+    #[test]
+    fn parses_baidu_and_youdao_responses() {
+        let baidu = r#"{"from":"en","to":"zh","trans_result":[{"src":"Hello","dst":"你好"},{"src":"World","dst":"世界"}]}"#;
+        assert_eq!(parse_baidu_response(baidu).unwrap(), vec!["你好", "世界"]);
+
+        let baidu_err = r#"{"error_code":"54003","error_msg":"Invalid Access Limit"}"#;
+        assert!(parse_baidu_response(baidu_err).is_err());
+
+        let youdao = r#"{"errorCode":"0","translation":["你好\n世界"]}"#;
+        assert_eq!(parse_youdao_response(youdao).unwrap(), "你好\n世界");
+
+        let youdao_err = r#"{"errorCode":"108"}"#;
+        assert!(parse_youdao_response(youdao_err).is_err());
+
+        let google =
+            r#"[[["你好","Hello",null,null,10],["\n世界","\nWorld",null,null,10]],null,"en"]"#;
+        assert_eq!(parse_google_response(google).unwrap(), "你好\n世界");
     }
 }

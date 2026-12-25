@@ -1,12 +1,13 @@
-//! Settings › Translation: configure external translation providers (OpenAI-compatible
-//! APIs such as DeepSeek / SiliconFlow / Zhipu GLM / Ollama, DeepL API, or Microsoft Edge),
-//! API key, model, target language, and live connection test.
+//! Settings › Translation: configure dedicated machine translation APIs (Baidu Translate,
+//! Youdao Zhiyun, DeepL / DeepLX, Google Translate / proxy) or optional OpenAI-compatible AI,
+//! with live connection testing.
 
 use super::*;
 use crate::translate::{TranslateConfig, TranslateProvider};
 
 pub(super) struct TranslatePane {
     pub(super) config: TranslateConfig,
+    pub(super) app_id: Entity<TextInput>,
     pub(super) endpoint: Entity<TextInput>,
     pub(super) api_key: Entity<TextInput>,
     pub(super) model: Entity<TextInput>,
@@ -18,17 +19,23 @@ pub(super) struct TranslatePane {
 impl TranslatePane {
     pub(super) fn new(t: &Theme, cx: &mut Context<SettingsWindow>) -> Self {
         let config = crate::translate::load_config();
+        let init_app_id = config.app_id.clone();
         let init_endpoint = config.endpoint.clone();
         let init_key = config.api_key.clone();
         let init_model = config.model.clone();
 
+        let app_id = cx.new(|cx| {
+            let mut input = TextInput::new(cx, "APP ID / appKey", t.faint, t.violet);
+            input.set(init_app_id, usize::MAX, cx);
+            input
+        });
         let endpoint = cx.new(|cx| {
-            let mut input = TextInput::new(cx, "https://api.deepseek.com/v1", t.faint, t.violet);
+            let mut input = TextInput::new(cx, "https://...", t.faint, t.violet);
             input.set(init_endpoint, usize::MAX, cx);
             input
         });
         let api_key = cx.new(|cx| {
-            let mut input = TextInput::new(cx, "sk-...", t.faint, t.violet);
+            let mut input = TextInput::new(cx, "Secret Key / API Key", t.faint, t.violet);
             input.set_secret(true);
             input.set(init_key, usize::MAX, cx);
             input
@@ -41,6 +48,7 @@ impl TranslatePane {
 
         Self {
             config,
+            app_id,
             endpoint,
             api_key,
             model,
@@ -53,6 +61,7 @@ impl TranslatePane {
 
 impl SettingsWindow {
     fn sync_translate_inputs_into_config(&mut self, cx: &App) {
+        self.translate.config.app_id = self.translate.app_id.read(cx).text().trim().to_string();
         self.translate.config.endpoint = self.translate.endpoint.read(cx).text().trim().to_string();
         self.translate.config.api_key = self.translate.api_key.read(cx).text().trim().to_string();
         self.translate.config.model = self.translate.model.read(cx).text().trim().to_string();
@@ -246,13 +255,26 @@ impl SettingsWindow {
                     }))
             };
 
-        let show_endpoint = provider != TranslateProvider::EdgeFree;
-        let show_key = provider != TranslateProvider::EdgeFree;
+        let show_app_id = matches!(
+            provider,
+            TranslateProvider::Baidu | TranslateProvider::Youdao
+        );
+        let show_endpoint = matches!(
+            provider,
+            TranslateProvider::DeepL | TranslateProvider::Google | TranslateProvider::OpenAiCompat
+        );
+        let show_key = matches!(
+            provider,
+            TranslateProvider::Baidu
+                | TranslateProvider::Youdao
+                | TranslateProvider::DeepL
+                | TranslateProvider::OpenAiCompat
+        );
         let show_model = provider == TranslateProvider::OpenAiCompat;
 
         let mut elements: Vec<AnyElement> = Vec::new();
 
-        // Section 1: Provider choice
+        // Section 1: Dedicated machine translation APIs (+ optional AI)
         elements.push(
             div()
                 .flex()
@@ -266,10 +288,17 @@ impl SettingsWindow {
                         .child(t!("settings-translate-provider")),
                 )
                 .child(provider_card(
-                    "tr-prov-openai",
-                    t!("settings-translate-openai-title"),
-                    t!("settings-translate-openai-desc"),
-                    TranslateProvider::OpenAiCompat,
+                    "tr-prov-baidu",
+                    t!("settings-translate-baidu-title"),
+                    t!("settings-translate-baidu-desc"),
+                    TranslateProvider::Baidu,
+                    cx,
+                ))
+                .child(provider_card(
+                    "tr-prov-youdao",
+                    t!("settings-translate-youdao-title"),
+                    t!("settings-translate-youdao-desc"),
+                    TranslateProvider::Youdao,
                     cx,
                 ))
                 .child(provider_card(
@@ -280,17 +309,24 @@ impl SettingsWindow {
                     cx,
                 ))
                 .child(provider_card(
-                    "tr-prov-edge",
-                    t!("settings-translate-edge-title"),
-                    t!("settings-translate-edge-desc"),
-                    TranslateProvider::EdgeFree,
+                    "tr-prov-google",
+                    t!("settings-translate-google-title"),
+                    t!("settings-translate-google-desc"),
+                    TranslateProvider::Google,
+                    cx,
+                ))
+                .child(provider_card(
+                    "tr-prov-openai",
+                    t!("settings-translate-openai-title"),
+                    t!("settings-translate-openai-desc"),
+                    TranslateProvider::OpenAiCompat,
                     cx,
                 ))
                 .into_any_element(),
         );
 
-        // Section 2: Presets + Endpoint / Key / Model inputs
-        if show_endpoint || show_key || show_model {
+        // Section 2: Credentials & endpoint configuration
+        if show_app_id || show_endpoint || show_key || show_model {
             let mut card = div()
                 .flex()
                 .flex_col()
@@ -345,20 +381,37 @@ impl SettingsWindow {
                 );
             }
 
+            if show_app_id {
+                card = card.child(field_box(
+                    t!("settings-translate-appid"),
+                    if provider == TranslateProvider::Baidu {
+                        t!("settings-translate-appid-baidu-hint")
+                    } else {
+                        t!("settings-translate-appid-youdao-hint")
+                    },
+                    self.translate.app_id.clone(),
+                ));
+            }
             if show_endpoint {
+                let hint = match provider {
+                    TranslateProvider::DeepL => t!("settings-translate-deepl-endpoint-hint"),
+                    TranslateProvider::Google => t!("settings-translate-google-endpoint-hint"),
+                    _ => t!("settings-translate-openai-endpoint-hint"),
+                };
                 card = card.child(field_box(
                     t!("settings-translate-endpoint"),
-                    if provider == TranslateProvider::DeepL {
-                        t!("settings-translate-deepl-endpoint-hint")
-                    } else {
-                        t!("settings-translate-openai-endpoint-hint")
-                    },
+                    hint,
                     self.translate.endpoint.clone(),
                 ));
             }
             if show_key {
+                let key_label = if show_app_id {
+                    t!("settings-translate-secret")
+                } else {
+                    t!("settings-translate-apikey")
+                };
                 card = card.child(field_box(
-                    t!("settings-translate-apikey"),
+                    key_label,
                     t!("settings-translate-apikey-hint"),
                     self.translate.api_key.clone(),
                 ));

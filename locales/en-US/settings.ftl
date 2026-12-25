@@ -19,19 +19,28 @@ settings-tab-about = About
 
 ## Settings › Translation
 
-settings-translate-provider = Translation Service
-settings-translate-openai-title = OpenAI-compatible API (Recommended)
-settings-translate-openai-desc = Works with DeepSeek, SiliconFlow, Zhipu GLM, OpenAI, OpenRouter, or local Ollama.
-settings-translate-deepl-title = DeepL API
+settings-translate-provider = Translation Engine
+settings-translate-baidu-title = Baidu Translate API (Recommended · Mainland China)
+settings-translate-baidu-desc = Baidu Open Platform, 1M free characters/month, fast and stable in China.
+settings-translate-youdao-title = Youdao Zhiyun API (MailMaster Engine)
+settings-translate-youdao-desc = Direct access in China with accurate business email terminology.
+settings-translate-deepl-title = DeepL API / DeepLX
 settings-translate-deepl-desc = Uses DeepL Free (:fx) or Pro API key, or a custom DeepLX endpoint.
-settings-translate-edge-title = Microsoft Edge Free (No Key)
-settings-translate-edge-desc = Built-in public endpoint; may be rate-limited or unavailable in some networks.
-settings-translate-presets = Quick presets:
-settings-translate-endpoint = API Base URL
+settings-translate-google-title = Google Translate / Proxy
+settings-translate-google-desc = Keyless public endpoint; enter a custom proxy URL if needed.
+settings-translate-openai-title = OpenAI-compatible AI Translation (Optional)
+settings-translate-openai-desc = Works with DeepSeek, SiliconFlow, Zhipu GLM, or local Ollama.
+settings-translate-presets = AI presets:
+settings-translate-appid = APP ID / App Key
+settings-translate-appid-baidu-hint = Found in the Baidu Translate Open Platform console.
+settings-translate-appid-youdao-hint = Found in the Youdao Zhiyun console (appKey).
+settings-translate-secret = Secret Key / App Secret
+settings-translate-endpoint = Custom Endpoint URL (Base URL)
 settings-translate-openai-endpoint-hint = Example: https://api.deepseek.com/v1 or http://127.0.0.1:11434/v1
 settings-translate-deepl-endpoint-hint = Leave blank for official DeepL Free/Pro, or enter a custom DeepLX URL.
+settings-translate-google-endpoint-hint = Leave blank for default Google Translate endpoint, or enter a proxy URL.
 settings-translate-apikey = API Key
-settings-translate-apikey-hint = Stored locally in translate_config.json (optional for local Ollama).
+settings-translate-apikey-hint = Stored locally in translate_config.json only.
 settings-translate-model = Model Name
 settings-translate-target = Target Language
 settings-translate-save = Save Settings

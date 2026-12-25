@@ -131,6 +131,8 @@ app-delete-label-also-mail = Also delete emails under this label
 ## Schedule, Countdowns & Chinese Lunar Calendar
 
 sidebar-todo = Schedule
+rail-mail = Mail
+rail-settings = Settings
 todo-month-title = { $year }-{ $month }
 todo-today = Today
 todo-new = New

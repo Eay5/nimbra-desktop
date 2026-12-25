@@ -3953,15 +3953,17 @@ impl Nimbra {
                 _ => size * to,
             }
         };
+        let rail = todo_ui::NAV_RAIL_W;
         let side_now = part(self.sidebar_open, self.sidebar_toggled, self.side_w());
         let list_now = part(self.list_open, self.list_toggled, self.list_shown());
-        let end = if self.sidebar_open { self.side_w() } else { 0. }
+        let end = rail
+            + if self.sidebar_open { self.side_w() } else { 0. }
             + if self.list_open {
                 self.list_shown()
             } else {
                 0.
             };
-        (side_now + list_now, end)
+        (rail + side_now + list_now, end)
     }
 
     /// How far the reading pane's left edge will move during the next frame of a sidebar or
@@ -6704,15 +6706,19 @@ impl Nimbra {
             .text_size(dp(13.))
             .line_height(dp(18.))
             .text_color(t.text)
-            // The room the docked sidebar takes. The sidebar itself is drawn over it, so
-            // floating in does not move or re-wrap anything. As it docks, what is around the
-            // panel is filled (the panel's own shape is erased out of it).
+            // Far-left primary navigation rail (邮件 / 日程 / 设置).
+            .child(self.nav_rail(&t, cx))
+            // The room the docked sidebar takes (collapsed when Schedule/Todo view is open).
             .child(
                 div()
                     .flex_none()
                     .h_full()
-                    .w(dp(self.sidebar_width(0.)))
-                    .when(afloat > 0., |d| d.bg(t.surface)),
+                    .w(dp(if self.todo.open {
+                        0.
+                    } else {
+                        self.sidebar_width(0.)
+                    }))
+                    .when(afloat > 0. && !self.todo.open, |d| d.bg(t.surface)),
             )
             .map(|d| match self.status {
                 _ if self.todo.open => d.child(self.todo_calendar_view(&t, cx)),
@@ -6758,7 +6764,8 @@ impl Nimbra {
                         .tooltip(tip(t.dark, self.offline_label(), "")),
                 )
             })
-            .when_some(place, |d, place| {
+            .when_some(place.filter(|_| !self.todo.open), |d, place| {
+                let rail = todo_ui::NAV_RAIL_W;
                 let floating = afloat > 0.;
                 let radius = FLOAT_RADIUS * afloat;
                 let height = viewport.1 - 2. * place.inset;
@@ -6770,7 +6777,7 @@ impl Nimbra {
                     d.child(
                         div()
                             .absolute()
-                            .left(dp(place.x))
+                            .left(dp(rail + place.x))
                             .top(dp(place.inset))
                             .w(dp(self.side_w()))
                             .h(dp(height))
@@ -6790,7 +6797,7 @@ impl Nimbra {
                         d.child(
                             div()
                                 .absolute()
-                                .left(dp(place.x))
+                                .left(dp(rail + place.x))
                                 .top(dp(place.inset))
                                 .w(dp(self.side_w()))
                                 .h(dp(height))
@@ -6801,7 +6808,7 @@ impl Nimbra {
                 .child(
                     div()
                         .absolute()
-                        .left(dp(place.x))
+                        .left(dp(rail + place.x))
                         .top(dp(place.inset))
                         .w(dp(self.side_w()))
                         .h(dp(height))
@@ -6872,7 +6879,7 @@ impl Nimbra {
                         // floating sidebar) must not take it as a click.
                         .occlude()
                         .absolute()
-                        .left(dp(place.x + self.side_w() - 4.))
+                        .left(dp(rail + place.x + self.side_w() - 4.))
                         .top(dp(place.inset))
                         .w(dp(8.))
                         .h(dp(height))
@@ -6894,10 +6901,10 @@ impl Nimbra {
                             }),
                         ),
                 ))
-                .child(self.window_controls(&t, place.x, place.inset, cx))
+                .child(self.window_controls(&t, rail + place.x, place.inset, cx))
                 .child(self.reload_control(
                     &t,
-                    place.x,
+                    rail + place.x,
                     place.inset,
                     list_shown,
                     cx,
