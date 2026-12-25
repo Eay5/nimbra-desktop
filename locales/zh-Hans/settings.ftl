@@ -14,7 +14,31 @@ settings-tab-notifications = 通知
 settings-tab-privacy = 隐私与安全性
 settings-tab-assistants = 助手 MCP
 settings-tab-shortcuts = 快捷键
+settings-tab-translation = 翻译
 settings-tab-about = 关于
+
+## 设置 › 翻译
+
+settings-translate-provider = 翻译服务
+settings-translate-openai-title = OpenAI 兼容接口（推荐）
+settings-translate-openai-desc = 支持 DeepSeek、硅基流动、智谱 GLM、OpenAI、OpenRouter 或本地 Ollama。
+settings-translate-deepl-title = DeepL API
+settings-translate-deepl-desc = 支持 DeepL 免费版（:fx 结尾 Key）、Pro 版或自建 DeepLX 接口。
+settings-translate-edge-title = 微软免费直连（免 Key）
+settings-translate-edge-desc = 内置公共接口，部分网络环境下可能受限或不稳定。
+settings-translate-presets = 快捷填入：
+settings-translate-endpoint = API 地址（Base URL）
+settings-translate-openai-endpoint-hint = 例如：https://api.deepseek.com/v1 或 http://127.0.0.1:11434/v1
+settings-translate-deepl-endpoint-hint = 留空自动使用官方 DeepL 接口，或填入自建 DeepLX 地址。
+settings-translate-apikey = API Key
+settings-translate-apikey-hint = 仅保存在本机 translate_config.json 中（本地 Ollama 可留空）。
+settings-translate-model = 模型名称
+settings-translate-target = 目标语言
+settings-translate-save = 保存配置
+settings-translate-saved = 已保存
+settings-translate-test = 测试连接
+settings-translate-testing = 正在测试…
+settings-translate-test-ok = 连接成功！测试译文：{ $sample }
 settings-tab-diagnostics = 诊断
 settings-sections-a11y = 设置分区
 

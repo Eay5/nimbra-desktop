@@ -14,7 +14,31 @@ settings-tab-notifications = Notifications
 settings-tab-privacy = Privacy & Security
 settings-tab-assistants = Assistants MCP
 settings-tab-shortcuts = Shortcuts
+settings-tab-translation = Translation
 settings-tab-about = About
+
+## Settings › Translation
+
+settings-translate-provider = Translation Service
+settings-translate-openai-title = OpenAI-compatible API (Recommended)
+settings-translate-openai-desc = Works with DeepSeek, SiliconFlow, Zhipu GLM, OpenAI, OpenRouter, or local Ollama.
+settings-translate-deepl-title = DeepL API
+settings-translate-deepl-desc = Uses DeepL Free (:fx) or Pro API key, or a custom DeepLX endpoint.
+settings-translate-edge-title = Microsoft Edge Free (No Key)
+settings-translate-edge-desc = Built-in public endpoint; may be rate-limited or unavailable in some networks.
+settings-translate-presets = Quick presets:
+settings-translate-endpoint = API Base URL
+settings-translate-openai-endpoint-hint = Example: https://api.deepseek.com/v1 or http://127.0.0.1:11434/v1
+settings-translate-deepl-endpoint-hint = Leave blank for official DeepL Free/Pro, or enter a custom DeepLX URL.
+settings-translate-apikey = API Key
+settings-translate-apikey-hint = Stored locally in translate_config.json (optional for local Ollama).
+settings-translate-model = Model Name
+settings-translate-target = Target Language
+settings-translate-save = Save Settings
+settings-translate-saved = Saved
+settings-translate-test = Test Connection
+settings-translate-testing = Testing…
+settings-translate-test-ok = Connected! Sample: { $sample }
 settings-tab-diagnostics = Diagnostics
 settings-sections-a11y = Settings sections
 

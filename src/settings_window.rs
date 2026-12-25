@@ -49,6 +49,9 @@ mod settings_spaces_intro;
 // Settings › AI: writing help and where its requests go (`crate::ai`).
 #[path = "settings_ai.rs"]
 pub(super) mod settings_ai;
+// Settings › Translation: external translation service & API key (`crate::translate`).
+#[path = "settings_translate.rs"]
+mod settings_translate;
 // Settings › Composing: a signature made by writing help (`Action::Signature`).
 #[path = "settings_signature_ai.rs"]
 mod settings_signature_ai;
@@ -167,13 +170,14 @@ pub(super) enum Tab {
     Shortcuts,
     // After Shortcuts, so ⌘1 to ⌘9 keep going to the sections they did.
     Ai,
+    Translation,
     Spaces,
     About,
     Diagnostics,
 }
 
 impl Tab {
-    const ALL: [Tab; 13] = [
+    const ALL: [Tab; 14] = [
         Tab::General,
         Tab::Accounts,
         Tab::Appearance,
@@ -187,11 +191,12 @@ impl Tab {
         Tab::Spaces,
         Tab::About,
         Tab::Diagnostics,
+        Tab::Translation,
     ];
 
     /// The order the sections are drawn (and ↑ ↓ and the page keys go) in: Spaces after
     /// Accounts. ⌘1 to ⌘9 go by `ALL`, so they keep the sections they had.
-    const DRAWN: [Tab; 13] = [
+    const DRAWN: [Tab; 14] = [
         Tab::General,
         Tab::Accounts,
         Tab::Spaces,
@@ -203,6 +208,7 @@ impl Tab {
         Tab::Assistants,
         Tab::Shortcuts,
         Tab::Ai,
+        Tab::Translation,
         Tab::About,
         Tab::Diagnostics,
     ];
@@ -223,6 +229,7 @@ impl Tab {
             Tab::Privacy => "settings-tab-privacy",
             Tab::Assistants => "settings-tab-assistants",
             Tab::Ai => "settings-tab-ai",
+            Tab::Translation => "settings-tab-translation",
             Tab::Spaces => "settings-tab-spaces",
             Tab::Shortcuts => "settings-tab-shortcuts",
             Tab::About => "settings-tab-about",
@@ -241,6 +248,7 @@ impl Tab {
             Tab::Privacy => "lock",
             Tab::Assistants => "link",
             Tab::Ai => "wand-sparkles",
+            Tab::Translation => "languages",
             Tab::Spaces => "layers",
             Tab::Shortcuts => "list",
             Tab::About => "sparkles",
@@ -429,6 +437,8 @@ pub(super) struct SettingsWindow {
     assistants_loading: bool,
     /// Settings › AI's fields and what it read (`settings_ai`).
     ai: settings_ai::AiPane,
+    /// Settings › Translation's fields (`settings_translate`).
+    translate: settings_translate::TranslatePane,
     /// Privacy & Security › Blocked senders: each account's blocked addresses (account id,
     /// address, its senders), read from the account's store when the section shows (and
     /// again whenever this window is brought forward); `None` until read.
@@ -877,6 +887,7 @@ impl SettingsWindow {
             assistants: None,
             assistants_loading: false,
             ai: settings_ai::AiPane::new(ai_base, ai_key),
+            translate: settings_translate::TranslatePane::new(&t, cx),
             confirm_remove: asking,
             dialog_focus,
             dialog_buttons: [cx.focus_handle(), cx.focus_handle()],
@@ -1605,6 +1616,7 @@ impl Render for SettingsWindow {
             Tab::Privacy => self.privacy(&t, cx),
             Tab::Assistants => self.assistants(&t, cx),
             Tab::Ai => self.ai(&t, cx),
+            Tab::Translation => self.translation(&t, cx),
             Tab::Spaces => self.spaces(&t, cx),
             Tab::Shortcuts => self.shortcuts(&t, window, cx),
             Tab::About => self.about(&t, cx),

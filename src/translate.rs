@@ -116,10 +116,109 @@ impl TranslateState {
     }
 }
 
-/// Stable cache key for a mail thread's newest message.
+/// Translation service provider configurable in Settings › Translation.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TranslateProvider {
+    /// OpenAI-compatible API (DeepSeek, SiliconFlow, Zhipu GLM, OpenAI, OpenRouter, Ollama).
+    OpenAiCompat,
+    /// DeepL API (Free `:fx` or Pro, or custom DeepLX endpoint).
+    DeepL,
+    /// Microsoft Edge free direct endpoint (no API key).
+    #[default]
+    EdgeFree,
+}
+
+impl TranslateProvider {
+    pub fn id(self) -> &'static str {
+        match self {
+            TranslateProvider::OpenAiCompat => "openai",
+            TranslateProvider::DeepL => "deepl",
+            TranslateProvider::EdgeFree => "edge",
+        }
+    }
+}
+
+/// User-configurable translation backend settings stored in `translate_config.json`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TranslateConfig {
+    pub provider: TranslateProvider,
+    /// Base URL for OpenAI-compatible API (e.g. `https://api.deepseek.com/v1`) or custom DeepL URL.
+    pub endpoint: String,
+    pub api_key: String,
+    /// Model name for OpenAI-compatible API (e.g. `deepseek-chat`, `glm-4-flash`).
+    pub model: String,
+    /// Target language code (`zh-Hans`, `zh-Hant`, `en`, `ja`).
+    pub target_lang: String,
+}
+
+impl Default for TranslateConfig {
+    fn default() -> Self {
+        Self {
+            provider: TranslateProvider::EdgeFree,
+            endpoint: "https://api.deepseek.com/v1".to_string(),
+            api_key: String::new(),
+            model: "deepseek-chat".to_string(),
+            target_lang: DEFAULT_TARGET_LANG.to_string(),
+        }
+    }
+}
+
+impl TranslateConfig {
+    pub fn target_label(&self) -> &'static str {
+        match self.target_lang.as_str() {
+            "zh-Hant" => "Traditional Chinese",
+            "en" => "English",
+            "ja" => "Japanese",
+            _ => "Simplified Chinese",
+        }
+    }
+
+    pub fn deepl_target(&self) -> &'static str {
+        match self.target_lang.as_str() {
+            "zh-Hant" => "ZH-HANT",
+            "en" => "EN",
+            "ja" => "JA",
+            _ => "ZH-HANS",
+        }
+    }
+}
+
+pub fn load_config() -> TranslateConfig {
+    crate::window_frame::kept()
+        .then(|| crate::folders::data_file("translate_config.json"))
+        .flatten()
+        .and_then(|path| std::fs::read(path).ok())
+        .and_then(|bytes| serde_json::from_slice::<TranslateConfig>(&bytes).ok())
+        .unwrap_or_default()
+}
+
+pub fn save_config(cfg: &TranslateConfig) {
+    if !crate::window_frame::kept() {
+        return;
+    }
+    let Some(path) = crate::folders::data_file("translate_config.json") else {
+        return;
+    };
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    if let Ok(json) = serde_json::to_vec_pretty(cfg) {
+        let _ = std::fs::write(path, json);
+    }
+}
+
+/// Stable cache key for a mail thread's newest message, scoped by active provider & target language.
 pub fn cache_key(account: &str, mail: &Mail) -> String {
+    let cfg = load_config();
     let id = mail.id.as_deref().unwrap_or(mail.subject.as_str());
-    format!("{account}:{id}:{}:{DEFAULT_TARGET_LANG}", mail.timestamp_ms)
+    format!(
+        "{account}:{id}:{}:{}:{}",
+        mail.timestamp_ms,
+        cfg.provider.id(),
+        cfg.target_lang
+    )
 }
 
 /// Extracts `(subject, paragraphs)` from a mail's newest message.
@@ -350,14 +449,33 @@ fn is_han(ch: char) -> bool {
     )
 }
 
-/// Translates `subject` and `paragraphs` to Simplified Chinese (`zh-Hans`) via Microsoft Edge's
-/// public translator endpoint.
+/// Translates `subject` and `paragraphs` using the saved `TranslateConfig`
+/// (OpenAI-compatible API, DeepL API, or Microsoft Edge free endpoint).
 pub fn translate_mail(subject: &str, paragraphs: &[String]) -> Result<TranslatedMail, String> {
+    let cfg = load_config();
+    translate_mail_with(&cfg, subject, paragraphs)
+}
+
+/// Quick connectivity test used by Settings › Translation › Test connection.
+pub fn test_config(cfg: &TranslateConfig) -> Result<String, String> {
+    let res = translate_mail_with(cfg, "Hello, Nimbra mail!", &["This is a test.".to_string()])?;
+    Ok(res.subject_translated)
+}
+
+pub fn translate_mail_with(
+    cfg: &TranslateConfig,
+    subject: &str,
+    paragraphs: &[String],
+) -> Result<TranslatedMail, String> {
     let mut batch: Vec<String> = Vec::with_capacity(1 + paragraphs.len());
     batch.push(subject.to_string());
     batch.extend(paragraphs.iter().cloned());
 
-    let translated = translate_edge_batch(&batch, DEFAULT_TARGET_LANG)?;
+    let translated = match cfg.provider {
+        TranslateProvider::OpenAiCompat => translate_openai_batch(cfg, &batch)?,
+        TranslateProvider::DeepL => translate_deepl_batch(cfg, &batch)?,
+        TranslateProvider::EdgeFree => translate_edge_batch(&batch, &cfg.target_lang)?,
+    };
     let subject_translated = translated
         .first()
         .cloned()
@@ -376,11 +494,137 @@ pub fn translate_mail(subject: &str, paragraphs: &[String]) -> Result<Translated
         .collect();
 
     Ok(TranslatedMail {
-        target_lang: DEFAULT_TARGET_LANG.to_string(),
+        target_lang: cfg.target_lang.clone(),
         subject_orig: subject.to_string(),
         subject_translated,
         pairs,
     })
+}
+
+fn translate_openai_batch(cfg: &TranslateConfig, texts: &[String]) -> Result<Vec<String>, String> {
+    if texts.is_empty() {
+        return Ok(Vec::new());
+    }
+    let base = cfg.endpoint.trim().trim_end_matches('/');
+    if base.is_empty() {
+        return Err("请先在「设置 › 翻译」中填写 API 地址".to_string());
+    }
+    let model = cfg.model.trim();
+    if model.is_empty() {
+        return Err("请先在「设置 › 翻译」中填写模型名称".to_string());
+    }
+    let url = if base.ends_with("/chat/completions") {
+        base.to_string()
+    } else {
+        format!("{base}/chat/completions")
+    };
+
+    let agent = crate::http::agent(
+        crate::http::settings()
+            .timeout_global(Some(Duration::from_secs(60)))
+            .user_agent(concat!("Nimbra/", env!("CARGO_PKG_VERSION")))
+            .build(),
+    );
+
+    let input_json = serde_json::to_string(texts).unwrap_or_else(|_| "[]".to_string());
+    let prompt = format!(
+        "Translate each string in the following JSON array into {}. Return ONLY a valid JSON array of translated strings of the exact same length and order. Do not add markdown fences or explanations.",
+        cfg.target_label()
+    );
+    let payload = serde_json::json!({
+        "model": model,
+        "temperature": 0.1,
+        "messages": [
+            { "role": "system", "content": prompt },
+            { "role": "user", "content": input_json }
+        ]
+    });
+
+    let mut req = agent.post(&url);
+    let key = cfg.api_key.trim();
+    if !key.is_empty() {
+        req = req.header("Authorization", &format!("Bearer {key}"));
+    }
+    let mut resp = req
+        .send_json(&payload)
+        .map_err(|e| format!("外部翻译 API 请求失败：{e}"))?;
+    let raw = resp
+        .body_mut()
+        .read_to_string()
+        .map_err(|e| format!("读取翻译响应失败：{e}"))?;
+
+    let v: serde_json::Value =
+        serde_json::from_str(&raw).map_err(|e| format!("解析翻译响应 JSON 失败：{e}"))?;
+    let content = v
+        .pointer("/choices/0/message/content")
+        .and_then(|c| c.as_str())
+        .ok_or_else(|| "翻译响应缺少 choices[0].message.content".to_string())?;
+
+    let cleaned = strip_code_fences(content);
+    let arr: Vec<String> =
+        serde_json::from_str(cleaned).map_err(|e| format!("模型未返回有效 JSON 数组：{e}"))?;
+    Ok(arr)
+}
+
+fn strip_code_fences(s: &str) -> &str {
+    let t = s.trim();
+    if let Some(rest) = t.strip_prefix("```") {
+        let after_lang = rest.find('\n').map_or(rest, |idx| &rest[idx + 1..]);
+        if let Some(body) = after_lang.strip_suffix("```") {
+            return body.trim();
+        }
+    }
+    t
+}
+
+fn translate_deepl_batch(cfg: &TranslateConfig, texts: &[String]) -> Result<Vec<String>, String> {
+    if texts.is_empty() {
+        return Ok(Vec::new());
+    }
+    let key = cfg.api_key.trim();
+    let custom = cfg.endpoint.trim();
+    let url = if !custom.is_empty() && custom != "https://api.deepseek.com/v1" {
+        custom.to_string()
+    } else if key.ends_with(":fx") {
+        "https://api-free.deepl.com/v2/translate".to_string()
+    } else {
+        "https://api.deepl.com/v2/translate".to_string()
+    };
+
+    let agent = crate::http::agent(
+        crate::http::settings()
+            .timeout_global(Some(Duration::from_secs(30)))
+            .user_agent(concat!("Nimbra/", env!("CARGO_PKG_VERSION")))
+            .build(),
+    );
+
+    let payload = serde_json::json!({
+        "text": texts,
+        "target_lang": cfg.deepl_target()
+    });
+    let mut req = agent.post(&url);
+    if !key.is_empty() {
+        req = req.header("Authorization", &format!("DeepL-Auth-Key {key}"));
+    }
+    let mut resp = req
+        .send_json(&payload)
+        .map_err(|e| format!("DeepL 翻译请求失败：{e}"))?;
+    let raw = resp
+        .body_mut()
+        .read_to_string()
+        .map_err(|e| format!("读取 DeepL 响应失败：{e}"))?;
+
+    #[derive(Deserialize)]
+    struct DeepLResp {
+        translations: Vec<DeepLItem>,
+    }
+    #[derive(Deserialize)]
+    struct DeepLItem {
+        text: String,
+    }
+    let parsed: DeepLResp =
+        serde_json::from_str(&raw).map_err(|e| format!("解析 DeepL 响应失败：{e}"))?;
+    Ok(parsed.translations.into_iter().map(|t| t.text).collect())
 }
 
 fn translate_edge_batch(texts: &[String], to: &str) -> Result<Vec<String>, String> {
