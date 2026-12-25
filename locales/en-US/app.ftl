@@ -128,21 +128,30 @@ app-delete-label-keep-mail-body = Only the label is removed. Associated emails w
 app-delete-label-with-mail-body = Both the label and all emails under it will be moved to Trash and removed.
 app-delete-label-also-mail = Also delete emails under this label
 
-## Todo & Chinese Lunar Calendar
+## Schedule, Countdowns & Chinese Lunar Calendar
 
-sidebar-todo = Todo
+sidebar-todo = Schedule
 todo-month-title = { $year }-{ $month }
 todo-today = Today
 todo-new = New
+todo-add-btn = Add
 todo-categories-title = Categories
 todo-cat-default = Default
 todo-cat-work = Work
 todo-cat-life = Life
+todo-cat-countdown = Countdowns
 todo-cat-holidays = Holidays
 todo-right-subtitle = Schedule
-todo-input-placeholder = Press Enter to quick add…
-todo-add-from-mail = Add to today’s Todo
-todo-added-from-mail = Added “{ $title }” to today’s Todo
+todo-input-placeholder = Type title, press Enter or click Add…
+todo-repeat-yearly = Repeat yearly (birthday / anniversary)
+todo-yearly-tag = Yearly
+todo-upcoming-title = Upcoming Countdowns
+todo-upcoming-empty = No countdowns yet
+todo-countdown-today = Today
+todo-countdown-in = In { $n }d
+todo-countdown-ago = { $n }d ago
+todo-add-from-mail = Add to today’s Schedule
+todo-added-from-mail = Added “{ $title }” to today’s Schedule
 # A label of Proton Mail, through Proton Mail Bridge (not one of its folders).
 app-delete-proton-label-body = The label is removed from Proton Mail. The mail it was on stays where it is.
 # A folder of Proton Mail, through Proton Mail Bridge: its mail stays in Proton's All Mail.

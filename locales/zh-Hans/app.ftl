@@ -124,21 +124,30 @@ app-delete-label-keep-mail-body = 仅删除标签本身，关联邮件将保留�
 app-delete-label-with-mail-body = 将连同标签及该标签下的所有关联邮件一起移入废纸篓并删除。
 app-delete-label-also-mail = 同时删除该标签下的关联邮件
 
-## 待办与农历节假日日历
+## 日程、倒数日与农历节假日日历
 
-sidebar-todo = 待办
+sidebar-todo = 日程
 todo-month-title = { $year }年{ $month }月
 todo-today = 今天
 todo-new = 新建
+todo-add-btn = 添加
 todo-categories-title = 分类显示
 todo-cat-default = 默认
 todo-cat-work = 工作
 todo-cat-life = 生活
+todo-cat-countdown = 倒数日
 todo-cat-holidays = 节假日
-todo-right-subtitle = 待安排
-todo-input-placeholder = 回车即可快捷创建事项…
-todo-add-from-mail = 加入今日待办
-todo-added-from-mail = 已将“{ $title }”加入今日待办
+todo-right-subtitle = 日程安排
+todo-input-placeholder = 输入事项后回车或点「添加」…
+todo-repeat-yearly = 每年重复（生日 / 结婚纪念日）
+todo-yearly-tag = 每年重复
+todo-upcoming-title = 近期倒数
+todo-upcoming-empty = 暂无倒数日（选中日期后选「倒数日」即可添加）
+todo-countdown-today = 就是今天
+todo-countdown-in = 还有 { $n } 天
+todo-countdown-ago = 已过 { $n } 天
+todo-add-from-mail = 加入今日日程
+todo-added-from-mail = 已将“{ $title }”加入今日日程
 app-delete-proton-label-body = 该标签将从 Proton Mail 中移除。带有该标签的邮件会保留在原处。
 app-delete-proton-folder-body = 该文件夹将从 Proton Mail 中移除。其中的邮件会保留在“所有邮件”中。
 # A tag of an IMAP account (a keyword on its messages).

@@ -7,7 +7,7 @@
 use chrono::{Datelike, Local, NaiveDate};
 use serde::{Deserialize, Serialize};
 
-/// Category of a todo item (matches the left-side filter checkboxes).
+/// Category of a schedule/todo item (matches the left-side filter checkboxes).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TodoCategory {
@@ -15,17 +15,20 @@ pub enum TodoCategory {
     Default,
     Work,
     Life,
+    /// Countdown / Anniversary / Birthday / Client meeting.
+    Countdown,
 }
 
 impl TodoCategory {
-    pub const ALL: [TodoCategory; 3] = [
+    pub const ALL: [TodoCategory; 4] = [
         TodoCategory::Default,
         TodoCategory::Work,
         TodoCategory::Life,
+        TodoCategory::Countdown,
     ];
 }
 
-/// One user-created todo item attached to a calendar date (`YYYY-MM-DD`).
+/// One user-created schedule/todo/countdown item attached to a calendar date (`YYYY-MM-DD`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TodoItem {
     pub id: String,
@@ -36,6 +39,54 @@ pub struct TodoItem {
     pub category: TodoCategory,
     #[serde(default)]
     pub done: bool,
+    /// When true (e.g. birthday or wedding anniversary), repeats every year on the same month/day.
+    #[serde(default)]
+    pub repeat_yearly: bool,
+}
+
+impl TodoItem {
+    pub fn parsed_date(&self) -> Option<NaiveDate> {
+        NaiveDate::parse_from_str(&self.date, "%Y-%m-%d").ok()
+    }
+
+    /// Days from `today` until this item's target date (or next yearly occurrence if `repeat_yearly`).
+    /// Returns `0` for today, positive for upcoming days, negative for past one-time dates.
+    pub fn days_until(&self, today: NaiveDate) -> Option<i64> {
+        let base = self.parsed_date()?;
+        if !self.repeat_yearly {
+            return Some((base - today).num_days());
+        }
+        let target = next_yearly_date(base.month(), base.day(), today);
+        Some((target - today).num_days())
+    }
+
+    /// True if this item falls on `date` (exact match, or same month/day when `repeat_yearly`).
+    pub fn occurs_on(&self, date: NaiveDate, date_str: &str) -> bool {
+        if self.date == date_str {
+            return true;
+        }
+        if self.repeat_yearly
+            && let Some(base) = self.parsed_date()
+        {
+            return base.month() == date.month() && base.day() == date.day();
+        }
+        false
+    }
+}
+
+fn next_yearly_date(month: u32, day: u32, today: NaiveDate) -> NaiveDate {
+    let this_year = safe_ymd(today.year(), month, day);
+    if this_year >= today {
+        this_year
+    } else {
+        safe_ymd(today.year() + 1, month, day)
+    }
+}
+
+fn safe_ymd(year: i32, month: u32, day: u32) -> NaiveDate {
+    NaiveDate::from_ymd_opt(year, month, day)
+        .or_else(|| NaiveDate::from_ymd_opt(year, month, day.saturating_sub(1).max(1)))
+        .unwrap_or_else(|| NaiveDate::from_ymd_opt(year, 1, 1).unwrap())
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -45,6 +96,7 @@ struct StoredTodos {
     show_default: bool,
     show_work: bool,
     show_life: bool,
+    show_countdowns: bool,
     show_holidays: bool,
 }
 
@@ -55,12 +107,13 @@ impl Default for StoredTodos {
             show_default: true,
             show_work: true,
             show_life: true,
+            show_countdowns: true,
             show_holidays: true,
         }
     }
 }
 
-/// Runtime state for the Todo & Calendar view held on `Nimbra`.
+/// Runtime state for the Schedule/Todo & Calendar view held on `Nimbra`.
 #[derive(Clone, Debug)]
 pub struct TodoState {
     pub open: bool,
@@ -71,8 +124,12 @@ pub struct TodoState {
     pub show_default: bool,
     pub show_work: bool,
     pub show_life: bool,
+    pub show_countdowns: bool,
     pub show_holidays: bool,
     pub new_category: TodoCategory,
+    pub new_repeat_yearly: bool,
+    /// Highlighted when user clicks the top "+ 新建" button.
+    pub composer_focused: bool,
 }
 
 impl Default for TodoState {
@@ -87,8 +144,11 @@ impl Default for TodoState {
             show_default: true,
             show_work: true,
             show_life: true,
+            show_countdowns: true,
             show_holidays: true,
             new_category: TodoCategory::Default,
+            new_repeat_yearly: false,
+            composer_focused: false,
         }
     }
 }
@@ -106,8 +166,11 @@ impl TodoState {
             show_default: stored.show_default,
             show_work: stored.show_work,
             show_life: stored.show_life,
+            show_countdowns: stored.show_countdowns,
             show_holidays: stored.show_holidays,
             new_category: TodoCategory::Default,
+            new_repeat_yearly: false,
+            composer_focused: false,
         }
     }
 
@@ -117,6 +180,7 @@ impl TodoState {
             show_default: self.show_default,
             show_work: self.show_work,
             show_life: self.show_life,
+            show_countdowns: self.show_countdowns,
             show_holidays: self.show_holidays,
         });
     }
@@ -149,10 +213,17 @@ impl TodoState {
             TodoCategory::Default => self.show_default,
             TodoCategory::Work => self.show_work,
             TodoCategory::Life => self.show_life,
+            TodoCategory::Countdown => self.show_countdowns,
         }
     }
 
-    pub fn add_item(&mut self, title: &str, date: NaiveDate, category: TodoCategory) -> bool {
+    pub fn add_item(
+        &mut self,
+        title: &str,
+        date: NaiveDate,
+        category: TodoCategory,
+        repeat_yearly: bool,
+    ) -> bool {
         let title = title.trim();
         if title.is_empty() {
             return false;
@@ -164,6 +235,7 @@ impl TodoState {
             date: format_date(date),
             category,
             done: false,
+            repeat_yearly: category == TodoCategory::Countdown && repeat_yearly,
         });
         self.save();
         true
@@ -188,16 +260,29 @@ impl TodoState {
         let key = format_date(date);
         self.items
             .iter()
-            .filter(|i| i.date == key && self.category_visible(i.category))
+            .filter(|i| self.category_visible(i.category) && i.occurs_on(date, &key))
             .collect()
     }
 
-    /// Count of unfinished todos for today (shown as badge on the sidebar row).
+    /// Upcoming countdowns/anniversaries sorted by nearest first (non-done items).
+    pub fn upcoming_countdowns(&self, today: NaiveDate) -> Vec<(&TodoItem, i64)> {
+        let mut list: Vec<(&TodoItem, i64)> = self
+            .items
+            .iter()
+            .filter(|i| !i.done && i.category == TodoCategory::Countdown)
+            .filter_map(|i| i.days_until(today).map(|d| (i, d)))
+            .collect();
+        list.sort_by_key(|(_, d)| if *d >= 0 { (0, *d) } else { (1, -*d) });
+        list
+    }
+
+    /// Count of unfinished items for today (shown as badge on the sidebar row).
     pub fn today_pending_count(&self) -> usize {
-        let today = format_date(Local::now().date_naive());
+        let today = Local::now().date_naive();
+        let key = format_date(today);
         self.items
             .iter()
-            .filter(|i| !i.done && i.date == today)
+            .filter(|i| !i.done && i.occurs_on(today, &key))
             .count()
     }
 }
@@ -615,7 +700,7 @@ mod tests {
     fn todo_crud_and_filtering() {
         let mut state = TodoState::default();
         let d = NaiveDate::from_ymd_opt(2026, 12, 25).unwrap();
-        assert!(state.add_item("准备周报", d, TodoCategory::Work));
+        assert!(state.add_item("准备周报", d, TodoCategory::Work, false));
         assert_eq!(state.items_on(d).len(), 1);
         let id = state.items[0].id.clone();
         state.toggle_done(&id);
@@ -625,5 +710,18 @@ mod tests {
         state.show_work = true;
         state.remove_item(&id);
         assert!(state.items.is_empty());
+
+        // Countdown & yearly repeat (wedding anniversary)
+        let anniv = NaiveDate::from_ymd_opt(2020, 12, 30).unwrap();
+        assert!(state.add_item("结婚纪念日", anniv, TodoCategory::Countdown, true));
+        let upcoming = state.upcoming_countdowns(d);
+        assert_eq!(upcoming.len(), 1);
+        assert_eq!(upcoming[0].1, 5);
+        assert_eq!(
+            state
+                .items_on(NaiveDate::from_ymd_opt(2026, 12, 30).unwrap())
+                .len(),
+            1
+        );
     }
 }

@@ -20,9 +20,11 @@ impl Nimbra {
         let title = self.todo_input.read(cx).text();
         let date = self.todo.selected;
         let cat = self.todo.new_category;
-        if self.todo.add_item(&title, date, cat) {
+        let yearly = self.todo.new_repeat_yearly;
+        if self.todo.add_item(&title, date, cat, yearly) {
             self.todo_input
                 .update(cx, |input, cx| input.set(String::new(), 0, cx));
+            self.todo.composer_focused = false;
             cx.notify();
         }
     }
@@ -33,7 +35,7 @@ impl Nimbra {
         };
         let title = mail.shown_subject().to_string();
         let today = Local::now().date_naive();
-        if self.todo.add_item(&title, today, TodoCategory::Work) {
+        if self.todo.add_item(&title, today, TodoCategory::Work, false) {
             self.notice = Some(t!("todo-added-from-mail", title = short(&title, 28)));
             cx.notify();
         }
@@ -44,6 +46,7 @@ impl Nimbra {
             TodoCategory::Default => t.sky,
             TodoCategory::Work => t.amber,
             TodoCategory::Life => t.mint,
+            TodoCategory::Countdown => t.rose,
         }
     }
 
@@ -52,6 +55,17 @@ impl Nimbra {
             TodoCategory::Default => t!("todo-cat-default"),
             TodoCategory::Work => t!("todo-cat-work"),
             TodoCategory::Life => t!("todo-cat-life"),
+            TodoCategory::Countdown => t!("todo-cat-countdown"),
+        }
+    }
+
+    fn countdown_badge_text(days: i64) -> SharedString {
+        if days == 0 {
+            t!("todo-countdown-today")
+        } else if days > 0 {
+            t!("todo-countdown-in", n = days)
+        } else {
+            t!("todo-countdown-ago", n = -days)
         }
     }
 
@@ -178,7 +192,9 @@ impl Nimbra {
                                     .child(icon("plus", 13., gpui::white()))
                                     .child(t!("todo-new"))
                                     .on_click(cx.listener(|this, _, window, cx| {
+                                        this.todo.composer_focused = true;
                                         let fh = this.todo_input.read(cx).focus_handle(cx);
+                                        this.pending_focus = Some(fh.clone());
                                         window.focus(&fh, cx);
                                         cx.notify();
                                     })),
@@ -465,6 +481,19 @@ impl Nimbra {
                     )
                     .child(
                         filter_row(
+                            "todo-filter-countdown",
+                            t!("todo-cat-countdown"),
+                            t.rose,
+                            self.todo.show_countdowns,
+                        )
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.todo.show_countdowns = !this.todo.show_countdowns;
+                            this.todo.save();
+                            cx.notify();
+                        })),
+                    )
+                    .child(
+                        filter_row(
                             "todo-filter-holidays",
                             t!("todo-cat-holidays"),
                             t.text3,
@@ -477,6 +506,96 @@ impl Nimbra {
                         })),
                     ),
             )
+            // Upcoming countdowns / anniversaries summary
+            .child(div().h(dp(1.)).bg(t.border))
+            .child({
+                let upcoming = self.todo.upcoming_countdowns(today);
+                let sel_hover = t.selected;
+                div()
+                    .id("todo-upcoming-countdowns")
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_h(dp(0.))
+                    .overflow_y_scroll()
+                    .gap(dp(4.))
+                    .child(
+                        div()
+                            .px(dp(6.))
+                            .pb(dp(2.))
+                            .text_size(dp(11.5))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(t.text3)
+                            .child(t!("todo-upcoming-title")),
+                    )
+                    .when(upcoming.is_empty(), |d| {
+                        d.child(
+                            div()
+                                .px(dp(6.))
+                                .text_size(dp(11.))
+                                .text_color(t.faint)
+                                .child(t!("todo-upcoming-empty")),
+                        )
+                    })
+                    .children(upcoming.into_iter().take(8).enumerate().map(
+                        |(idx, (item, days))| {
+                            let jump_date = item.parsed_date().map(|base| {
+                                if item.repeat_yearly {
+                                    NaiveDate::from_ymd_opt(today.year(), base.month(), base.day())
+                                        .filter(|&d| d >= today)
+                                        .or_else(|| {
+                                            NaiveDate::from_ymd_opt(
+                                                today.year() + 1,
+                                                base.month(),
+                                                base.day(),
+                                            )
+                                        })
+                                        .unwrap_or(base)
+                                } else {
+                                    base
+                                }
+                            });
+                            div()
+                                .id(("cd-row", idx))
+                                .flex()
+                                .items_center()
+                                .gap(dp(6.))
+                                .px(dp(6.))
+                                .py(dp(5.))
+                                .rounded(dp(6.))
+                                .bg(t.hover)
+                                .cursor_pointer()
+                                .hover(move |s| s.bg(sel_hover))
+                                .child(
+                                    div()
+                                        .flex_1()
+                                        .min_w(dp(0.))
+                                        .truncate()
+                                        .text_size(dp(12.))
+                                        .text_color(t.text)
+                                        .child(item.title.clone()),
+                                )
+                                .child(
+                                    div()
+                                        .flex_none()
+                                        .px(dp(5.))
+                                        .py(dp(1.))
+                                        .rounded(dp(5.))
+                                        .bg(t.surface)
+                                        .text_size(dp(11.))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(if days >= 0 { t.rose } else { t.text3 })
+                                        .child(Self::countdown_badge_text(days)),
+                                )
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    if let Some(d) = jump_date {
+                                        this.todo.select_date(d);
+                                        cx.notify();
+                                    }
+                                }))
+                        },
+                    ))
+            })
             .into_any_element()
     }
 
@@ -685,51 +804,116 @@ impl Nimbra {
                             .child(format!("农历{} · {}", meta.lunar_full, weekday_zh)),
                     ),
             )
-            // Quick-add input (Enter to create) + category selector pills
-            .child(
+            // Quick-add input (Enter or click Add) + category selector pills + yearly repeat for countdowns
+            .child({
+                let is_cd = self.todo.new_category == TodoCategory::Countdown;
+                let yearly = self.todo.new_repeat_yearly;
                 div()
                     .flex()
                     .flex_col()
-                    .gap(dp(6.))
+                    .gap(dp(7.))
                     .p(dp(8.))
                     .rounded(dp(8.))
                     .bg(t.hover)
                     .border_1()
-                    .border_color(t.border)
+                    .border_color(if self.todo.composer_focused {
+                        t.violet
+                    } else {
+                        t.border
+                    })
                     .child(
                         div()
                             .flex()
                             .items_center()
                             .gap(dp(6.))
                             .child(icon("plus", 13., t.text3))
-                            .child(div().flex_1().min_w(dp(0.)).child(self.todo_input.clone())),
+                            .child(div().flex_1().min_w(dp(0.)).child(self.todo_input.clone()))
+                            .child(
+                                div()
+                                    .id("todo-submit-btn")
+                                    .flex_none()
+                                    .px(dp(8.))
+                                    .py(dp(3.))
+                                    .rounded(dp(5.))
+                                    .bg(t.violet)
+                                    .text_size(dp(11.5))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(gpui::white())
+                                    .cursor_pointer()
+                                    .child(t!("todo-add-btn"))
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.submit_todo_input(cx);
+                                    })),
+                            ),
                     )
-                    .child(div().flex().items_center().gap(dp(4.)).children(
-                        TodoCategory::ALL.into_iter().map(|cat| {
-                            let on = self.todo.new_category == cat;
-                            let color = Self::category_color(t, cat);
+                    .child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .items_center()
+                            .gap(dp(4.))
+                            .children(TodoCategory::ALL.into_iter().map(|cat| {
+                                let on = self.todo.new_category == cat;
+                                let color = Self::category_color(t, cat);
+                                div()
+                                    .id(("todo-new-cat", cat as usize))
+                                    .flex()
+                                    .items_center()
+                                    .gap(dp(4.))
+                                    .px(dp(6.))
+                                    .py(dp(2.))
+                                    .rounded(dp(5.))
+                                    .text_size(dp(11.))
+                                    .text_color(if on { t.text } else { t.text3 })
+                                    .when(on, |d| d.bg(selected_bg))
+                                    .when(!on, |d| d.hover(move |s| s.bg(hover)))
+                                    .cursor_pointer()
+                                    .child(div().w(dp(6.)).h(dp(6.)).rounded(dp(99.)).bg(color))
+                                    .child(Self::category_label(cat))
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.todo.new_category = cat;
+                                        cx.notify();
+                                    }))
+                            })),
+                    )
+                    .when(is_cd, |d| {
+                        d.child(
                             div()
-                                .id(("todo-new-cat", cat as usize))
+                                .id("todo-repeat-yearly")
                                 .flex()
                                 .items_center()
-                                .gap(dp(4.))
-                                .px(dp(6.))
-                                .py(dp(2.))
-                                .rounded(dp(5.))
-                                .text_size(dp(11.))
-                                .text_color(if on { t.text } else { t.text3 })
-                                .when(on, |d| d.bg(selected_bg))
-                                .when(!on, |d| d.hover(move |s| s.bg(hover)))
+                                .gap(dp(6.))
+                                .pt(dp(2.))
                                 .cursor_pointer()
-                                .child(div().w(dp(6.)).h(dp(6.)).rounded(dp(99.)).bg(color))
-                                .child(Self::category_label(cat))
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.todo.new_category = cat;
+                                .child(
+                                    div()
+                                        .flex_none()
+                                        .flex()
+                                        .items_center()
+                                        .justify_center()
+                                        .w(dp(14.))
+                                        .h(dp(14.))
+                                        .rounded(dp(3.))
+                                        .border_1()
+                                        .border_color(if yearly { t.rose } else { t.border })
+                                        .bg(if yearly { t.rose } else { t.surface })
+                                        .when(yearly, |d| {
+                                            d.child(icon("check", 10., gpui::white()))
+                                        }),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(dp(11.5))
+                                        .text_color(t.text2)
+                                        .child(t!("todo-repeat-yearly")),
+                                )
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.todo.new_repeat_yearly = !this.todo.new_repeat_yearly;
                                     cx.notify();
-                                }))
-                        }),
-                    )),
-            )
+                                })),
+                        )
+                    })
+            })
             // Day's holidays + todo items list
             .child(
                 div()
@@ -780,12 +964,16 @@ impl Nimbra {
                                 )
                         }))
                     })
-                    // User todos for the selected day
+                    // User todos & countdowns for the selected day
                     .children(todos.into_iter().enumerate().map(|(idx, item)| {
                         let id_toggle = item.id.clone();
                         let id_remove = item.id.clone();
                         let color = Self::category_color(t, item.category);
                         let done = item.done;
+                        let today = Local::now().date_naive();
+                        let cd_badge = (item.category == TodoCategory::Countdown)
+                            .then(|| item.days_until(today))
+                            .flatten();
                         div()
                             .id(("todo-item", idx))
                             .flex()
@@ -817,11 +1005,44 @@ impl Nimbra {
                             )
                             .child(
                                 div()
+                                    .flex()
+                                    .flex_col()
                                     .flex_1()
                                     .min_w(dp(0.))
-                                    .text_size(dp(12.5))
-                                    .text_color(if done { t.faint } else { t.text })
-                                    .child(item.title.clone()),
+                                    .gap(dp(2.))
+                                    .child(
+                                        div()
+                                            .text_size(dp(12.5))
+                                            .text_color(if done { t.faint } else { t.text })
+                                            .child(item.title.clone()),
+                                    )
+                                    .when_some(cd_badge, |d, days| {
+                                        d.child(
+                                            div()
+                                                .flex()
+                                                .items_center()
+                                                .gap(dp(5.))
+                                                .child(
+                                                    div()
+                                                        .text_size(dp(11.))
+                                                        .font_weight(FontWeight::MEDIUM)
+                                                        .text_color(if days >= 0 {
+                                                            t.rose
+                                                        } else {
+                                                            t.text3
+                                                        })
+                                                        .child(Self::countdown_badge_text(days)),
+                                                )
+                                                .when(item.repeat_yearly, |d| {
+                                                    d.child(
+                                                        div()
+                                                            .text_size(dp(10.5))
+                                                            .text_color(t.text3)
+                                                            .child(t!("todo-yearly-tag")),
+                                                    )
+                                                }),
+                                        )
+                                    }),
                             )
                             .child(
                                 div()
