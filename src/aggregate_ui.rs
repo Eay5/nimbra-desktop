@@ -556,7 +556,9 @@ impl Nimbra {
         let base_indices = self.visible_unfiltered_by_draft();
         let facets = self.aggregate.facets_for(&self.mails, &base_indices);
         let tab = self.aggregate.draft.tab;
-        let active = self.aggregate.draft.is_active();
+        let active = self.aggregate.draft.is_active()
+            || self.workspace.recent_only
+            || self.workspace.attachments_only;
         let hover = t.hover;
         let selected_bg = t.selected;
 
@@ -873,6 +875,8 @@ impl Nimbra {
                                 .child(t!("list-aggregate-clear"))
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.aggregate.draft.clear();
+                                    this.workspace.recent_only = false;
+                                    this.workspace.attachments_only = false;
                                     cx.notify();
                                 })),
                         )

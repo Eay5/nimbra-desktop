@@ -210,6 +210,7 @@ pin-action-unpin = Unpin
 pin-notice-pinned = Thread pinned to top
 pin-notice-unpinned = Thread unpinned
 recent-filter-pill = Recent
+hub-truncated-hint = Showing first { $shown } of { $total } — search to narrow down
 # A label of Proton Mail, through Proton Mail Bridge (not one of its folders).
 app-delete-proton-label-body = The label is removed from Proton Mail. The mail it was on stays where it is.
 # A folder of Proton Mail, through Proton Mail Bridge: its mail stays in Proton's All Mail.

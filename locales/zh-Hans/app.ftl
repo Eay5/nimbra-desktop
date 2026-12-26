@@ -206,6 +206,7 @@ pin-action-unpin = 取消置顶
 pin-notice-pinned = 已置顶该邮件
 pin-notice-unpinned = 已取消置顶
 recent-filter-pill = 最近查看
+hub-truncated-hint = 仅显示前 { $shown } / { $total } 条，可使用搜索框进一步筛选
 app-delete-proton-label-body = 该标签将从 Proton Mail 中移除。带有该标签的邮件会保留在原处。
 app-delete-proton-folder-body = 该文件夹将从 Proton Mail 中移除。其中的邮件会保留在“所有邮件”中。
 # A tag of an IMAP account (a keyword on its messages).

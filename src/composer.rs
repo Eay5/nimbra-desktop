@@ -1323,6 +1323,7 @@ impl Nimbra {
         cx: &mut Context<Self>,
     ) {
         self.menu = None;
+        self.workspace.template_picker_open = false;
         // Not under a sheet or dialog (⌘N, the Dock): it would open beneath it. Nor while
         // "Save this draft?" waits for an answer.
         if self.palette || self.modal_open() || self.compose_ask {
@@ -7972,6 +7973,21 @@ impl Nimbra {
                         ),
                 )
             })
+            .when(self.workspace.template_picker_open, |d| {
+                d.child(
+                    div()
+                        .flex()
+                        .justify_center()
+                        .border_t_1()
+                        .border_color(t.border)
+                        .child(
+                            column(div())
+                                .px(dp(icons))
+                                .py(dp(8.))
+                                .child(self.template_picker_popover(t, cx)),
+                        ),
+                )
+            })
             .child(
                 div()
                     .flex()
@@ -8041,15 +8057,6 @@ impl Nimbra {
                                         cx.notify();
                                     })),
                             )
-                            .when(self.workspace.template_picker_open, |d| {
-                                d.child(
-                                    div()
-                                        .absolute()
-                                        .left(dp(icons))
-                                        .bottom(dp(54.))
-                                        .child(self.template_picker_popover(t, cx)),
-                                )
-                            })
                             .children(switches)
                             .child(
                                 div()

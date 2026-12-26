@@ -1717,11 +1717,13 @@ impl Nimbra {
         let (all_text, unread_word) = (t!("list-filter-all"), t!("list-filter-unread"));
         let agg_word = t!("list-filter-aggregate");
         let agg_open = self.aggregate.draft.open;
-        let agg_active = self.aggregate.draft.is_active();
+        let ws_filter_count =
+            usize::from(self.workspace.recent_only) + usize::from(self.workspace.attachments_only);
+        let agg_active = self.aggregate.draft.is_active() || ws_filter_count > 0;
         let agg_rules = self.aggregate.enabled_rules_count();
         let agg_mode_on = self.aggregate.mode != crate::aggregate::GroupMode::Custom;
         let agg_count_text = if agg_active {
-            Some(self.aggregate.draft.active_count().to_string())
+            Some((self.aggregate.draft.active_count() + ws_filter_count).to_string())
         } else if agg_rules > 0 {
             Some(agg_rules.to_string())
         } else {
@@ -2512,6 +2514,8 @@ impl Nimbra {
         let visible: &[usize] = &unpinned_rows;
 
         let fold_inline = !self.aggregate.draft.is_active()
+            && !self.workspace.recent_only
+            && !self.workspace.attachments_only
             && !self.in_scheduled()
             && (inbox_like(self.mailbox) || self.mailbox.base() == View::AllMail)
             && self.aggregate.should_fold();

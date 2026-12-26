@@ -13,6 +13,10 @@ use crate::workspace::{
 
 /// Maximum threads modified per manual "run mail rules now" click (protects slow IMAP servers).
 const MAX_RULE_BATCH: usize = 100;
+/// Maximum items rendered inside hub scroll views so 10k+ thread accounts stay responsive.
+const MAX_ATT_RENDER: usize = 200;
+const MAX_CONTACTS_RENDER: usize = 200;
+const MAX_CONTACT_HISTORY_RENDER: usize = 100;
 
 impl Nimbra {
     /// Switches the primary workspace inside the main window.
@@ -29,6 +33,13 @@ impl Nimbra {
     pub(super) fn open_thread_from_hub(&mut self, row: usize, cx: &mut Context<Self>) {
         if row >= self.mails.len() {
             return;
+        }
+        let demo_q = self.demo_query();
+        if !self.shows(row, &demo_q) {
+            self.unread_only = false;
+            self.workspace.recent_only = false;
+            self.workspace.attachments_only = false;
+            self.aggregate.draft.clear();
         }
         self.set_hub(ActiveHub::Mail, cx);
         self.selected = row;
@@ -373,6 +384,8 @@ impl Nimbra {
                     .child(div().text_size(dp(13.)).child(t!("att-hub-empty")))
                     .into_any_element()
             } else {
+                let total = filtered.len();
+                let shown = total.min(MAX_ATT_RENDER);
                 div()
                     .id("att-hub-scroll")
                     .flex_1()
@@ -382,120 +395,132 @@ impl Nimbra {
                     .flex()
                     .flex_col()
                     .gap(dp(6.))
-                    .children(filtered.into_iter().enumerate().map(|(idx, att)| {
-                        let row = att.row;
-                        let size_text = format_size(att.size);
-                        div()
-                            .id(("att-item", idx))
-                            .flex()
-                            .items_center()
-                            .gap(dp(12.))
-                            .px(dp(14.))
-                            .py(dp(10.))
-                            .rounded(dp(10.))
-                            .bg(t.raised)
-                            .border_1()
-                            .border_color(t.border)
-                            .cursor_pointer()
-                            .hover(move |s| s.bg(hover))
-                            .child(
-                                div()
-                                    .flex_none()
-                                    .flex()
-                                    .items_center()
-                                    .justify_center()
-                                    .w(dp(34.))
-                                    .h(dp(34.))
-                                    .rounded(dp(8.))
-                                    .bg(selected_bg)
-                                    .child(icon(att.kind.icon(), 16., t.violet)),
-                            )
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .flex_1()
-                                    .min_w(dp(0.))
-                                    .gap(dp(2.))
-                                    .child(
-                                        div()
-                                            .flex()
-                                            .items_center()
-                                            .gap(dp(6.))
-                                            .min_w(dp(0.))
-                                            .child(
-                                                div()
-                                                    .truncate()
-                                                    .text_size(dp(13.))
-                                                    .font_weight(FontWeight::MEDIUM)
-                                                    .text_color(t.text)
-                                                    .child(att.name.clone()),
-                                            )
-                                            .when(att.unloaded_hint, |d| {
-                                                d.child(
-                                                    div()
-                                                        .flex_none()
-                                                        .px(dp(5.))
-                                                        .py(dp(1.))
-                                                        .rounded(dp(4.))
-                                                        .bg(t.hover)
-                                                        .text_size(dp(10.5))
-                                                        .text_color(t.text3)
-                                                        .child(t!("att-hub-unloaded")),
-                                                )
-                                            }),
-                                    )
-                                    .child(
-                                        div()
-                                            .truncate()
-                                            .text_size(dp(11.5))
-                                            .text_color(t.text3)
-                                            .child(format!(
-                                                "{} · {}",
-                                                att.sender,
-                                                if att.subject.is_empty() {
-                                                    "（无主题）".to_string()
-                                                } else {
-                                                    att.subject
-                                                }
-                                            )),
-                                    ),
-                            )
-                            .when(!size_text.is_empty(), |d| {
-                                d.child(
+                    .children(filtered.into_iter().take(MAX_ATT_RENDER).enumerate().map(
+                        |(idx, att)| {
+                            let row = att.row;
+                            let size_text = format_size(att.size);
+                            div()
+                                .id(("att-item", idx))
+                                .flex()
+                                .items_center()
+                                .gap(dp(12.))
+                                .px(dp(14.))
+                                .py(dp(10.))
+                                .rounded(dp(10.))
+                                .bg(t.raised)
+                                .border_1()
+                                .border_color(t.border)
+                                .cursor_pointer()
+                                .hover(move |s| s.bg(hover))
+                                .child(
                                     div()
                                         .flex_none()
-                                        .text_size(dp(11.5))
-                                        .text_color(t.text2)
-                                        .child(size_text),
+                                        .flex()
+                                        .items_center()
+                                        .justify_center()
+                                        .w(dp(34.))
+                                        .h(dp(34.))
+                                        .rounded(dp(8.))
+                                        .bg(selected_bg)
+                                        .child(icon(att.kind.icon(), 16., t.violet)),
                                 )
-                            })
-                            .child(
-                                div()
-                                    .flex_none()
-                                    .w(dp(64.))
-                                    .text_right()
-                                    .text_size(dp(11.5))
-                                    .text_color(t.text3)
-                                    .child(att.time),
-                            )
-                            .child(
-                                div()
-                                    .flex_none()
-                                    .px(dp(8.))
-                                    .py(dp(4.))
-                                    .rounded(dp(6.))
-                                    .bg(t.surface)
-                                    .border_1()
-                                    .border_color(t.border)
-                                    .text_size(dp(11.5))
-                                    .text_color(t.violet)
-                                    .child(t!("att-hub-open-mail")),
-                            )
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.open_thread_from_hub(row, cx);
-                            }))
-                    }))
+                                .child(
+                                    div()
+                                        .flex()
+                                        .flex_col()
+                                        .flex_1()
+                                        .min_w(dp(0.))
+                                        .gap(dp(2.))
+                                        .child(
+                                            div()
+                                                .flex()
+                                                .items_center()
+                                                .gap(dp(6.))
+                                                .min_w(dp(0.))
+                                                .child(
+                                                    div()
+                                                        .truncate()
+                                                        .text_size(dp(13.))
+                                                        .font_weight(FontWeight::MEDIUM)
+                                                        .text_color(t.text)
+                                                        .child(att.name.clone()),
+                                                )
+                                                .when(att.unloaded_hint, |d| {
+                                                    d.child(
+                                                        div()
+                                                            .flex_none()
+                                                            .px(dp(5.))
+                                                            .py(dp(1.))
+                                                            .rounded(dp(4.))
+                                                            .bg(t.hover)
+                                                            .text_size(dp(10.5))
+                                                            .text_color(t.text3)
+                                                            .child(t!("att-hub-unloaded")),
+                                                    )
+                                                }),
+                                        )
+                                        .child(
+                                            div()
+                                                .truncate()
+                                                .text_size(dp(11.5))
+                                                .text_color(t.text3)
+                                                .child(format!(
+                                                    "{} · {}",
+                                                    att.sender,
+                                                    if att.subject.is_empty() {
+                                                        "（无主题）".to_string()
+                                                    } else {
+                                                        att.subject
+                                                    }
+                                                )),
+                                        ),
+                                )
+                                .when(!size_text.is_empty(), |d| {
+                                    d.child(
+                                        div()
+                                            .flex_none()
+                                            .text_size(dp(11.5))
+                                            .text_color(t.text2)
+                                            .child(size_text),
+                                    )
+                                })
+                                .child(
+                                    div()
+                                        .flex_none()
+                                        .w(dp(64.))
+                                        .text_right()
+                                        .text_size(dp(11.5))
+                                        .text_color(t.text3)
+                                        .child(att.time),
+                                )
+                                .child(
+                                    div()
+                                        .flex_none()
+                                        .px(dp(8.))
+                                        .py(dp(4.))
+                                        .rounded(dp(6.))
+                                        .bg(t.surface)
+                                        .border_1()
+                                        .border_color(t.border)
+                                        .text_size(dp(11.5))
+                                        .text_color(t.violet)
+                                        .child(t!("att-hub-open-mail")),
+                                )
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.open_thread_from_hub(row, cx);
+                                }))
+                        },
+                    ))
+                    .when(total > shown, |d| {
+                        d.child(
+                            div()
+                                .py(dp(8.))
+                                .text_center()
+                                .text_size(dp(11.5))
+                                .text_color(t.text3)
+                                .child(t!("hub-truncated-hint", shown = shown, total = total)),
+                        )
+                    })
                     .into_any_element()
             })
             .into_any_element()
@@ -589,7 +614,9 @@ impl Nimbra {
                                 ),
                         ),
                     )
-                    .child(
+                    .child({
+                        let total_contacts = filtered.len();
+                        let shown_contacts = total_contacts.min(MAX_CONTACTS_RENDER);
                         div()
                             .id("contacts-list-scroll")
                             .flex_1()
@@ -599,83 +626,105 @@ impl Nimbra {
                             .flex()
                             .flex_col()
                             .gap(dp(2.))
-                            .children(filtered.into_iter().enumerate().map(|(idx, c)| {
-                                let is_sel =
-                                    active_contact.as_ref().is_some_and(|a| a.email == c.email);
-                                let initials: String = c
-                                    .display_name
-                                    .chars()
-                                    .take(2)
-                                    .collect::<String>()
-                                    .to_uppercase();
-                                let email = c.email.clone();
-                                div()
-                                    .id(("contact-row", idx))
-                                    .flex()
-                                    .items_center()
-                                    .gap(dp(10.))
-                                    .px(dp(10.))
-                                    .py(dp(8.))
-                                    .rounded(dp(8.))
-                                    .cursor_pointer()
-                                    .when(is_sel, |d| d.bg(selected_bg))
-                                    .when(!is_sel, |d| d.hover(move |s| s.bg(hover)))
-                                    .child(
+                            .children(
+                                filtered
+                                    .into_iter()
+                                    .take(MAX_CONTACTS_RENDER)
+                                    .enumerate()
+                                    .map(|(idx, c)| {
+                                        let is_sel = active_contact
+                                            .as_ref()
+                                            .is_some_and(|a| a.email == c.email);
+                                        let initials: String = c
+                                            .display_name
+                                            .chars()
+                                            .take(2)
+                                            .collect::<String>()
+                                            .to_uppercase();
+                                        let email = c.email.clone();
                                         div()
-                                            .flex_none()
+                                            .id(("contact-row", idx))
                                             .flex()
                                             .items_center()
-                                            .justify_center()
-                                            .w(dp(30.))
-                                            .h(dp(30.))
-                                            .rounded_full()
-                                            .bg(t.raised)
-                                            .border_1()
-                                            .border_color(t.border)
-                                            .text_size(dp(11.))
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(t.violet)
-                                            .child(initials),
-                                    )
-                                    .child(
-                                        div()
-                                            .flex()
-                                            .flex_col()
-                                            .flex_1()
-                                            .min_w(dp(0.))
+                                            .gap(dp(10.))
+                                            .px(dp(10.))
+                                            .py(dp(8.))
+                                            .rounded(dp(8.))
+                                            .cursor_pointer()
+                                            .when(is_sel, |d| d.bg(selected_bg))
+                                            .when(!is_sel, |d| d.hover(move |s| s.bg(hover)))
                                             .child(
                                                 div()
-                                                    .truncate()
-                                                    .text_size(dp(12.5))
-                                                    .font_weight(FontWeight::MEDIUM)
-                                                    .text_color(t.text)
-                                                    .child(c.display_name),
+                                                    .flex_none()
+                                                    .flex()
+                                                    .items_center()
+                                                    .justify_center()
+                                                    .w(dp(30.))
+                                                    .h(dp(30.))
+                                                    .rounded_full()
+                                                    .bg(t.raised)
+                                                    .border_1()
+                                                    .border_color(t.border)
+                                                    .text_size(dp(11.))
+                                                    .font_weight(FontWeight::SEMIBOLD)
+                                                    .text_color(t.violet)
+                                                    .child(initials),
                                             )
                                             .child(
                                                 div()
-                                                    .truncate()
-                                                    .text_size(dp(11.))
-                                                    .text_color(t.text3)
-                                                    .child(c.email),
-                                            ),
-                                    )
-                                    .child(
-                                        div()
-                                            .flex_none()
-                                            .px(dp(6.))
-                                            .py(dp(1.))
-                                            .rounded(dp(99.))
-                                            .bg(t.raised)
-                                            .text_size(dp(10.5))
-                                            .text_color(t.text2)
-                                            .child(c.thread_count.to_string()),
-                                    )
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.workspace.selected_contact = Some(email.clone());
-                                        cx.notify();
-                                    }))
-                            })),
-                    ),
+                                                    .flex()
+                                                    .flex_col()
+                                                    .flex_1()
+                                                    .min_w(dp(0.))
+                                                    .child(
+                                                        div()
+                                                            .truncate()
+                                                            .text_size(dp(12.5))
+                                                            .font_weight(FontWeight::MEDIUM)
+                                                            .text_color(t.text)
+                                                            .child(c.display_name),
+                                                    )
+                                                    .child(
+                                                        div()
+                                                            .truncate()
+                                                            .text_size(dp(11.))
+                                                            .text_color(t.text3)
+                                                            .child(c.email),
+                                                    ),
+                                            )
+                                            .child(
+                                                div()
+                                                    .flex_none()
+                                                    .px(dp(6.))
+                                                    .py(dp(1.))
+                                                    .rounded(dp(99.))
+                                                    .bg(t.raised)
+                                                    .text_size(dp(10.5))
+                                                    .text_color(t.text2)
+                                                    .child(c.thread_count.to_string()),
+                                            )
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                this.workspace.selected_contact =
+                                                    Some(email.clone());
+                                                cx.notify();
+                                            }))
+                                    }),
+                            )
+                            .when(total_contacts > shown_contacts, |d| {
+                                d.child(
+                                    div()
+                                        .py(dp(8.))
+                                        .text_center()
+                                        .text_size(dp(11.))
+                                        .text_color(t.text3)
+                                        .child(t!(
+                                            "hub-truncated-hint",
+                                            shown = shown_contacts,
+                                            total = total_contacts
+                                        )),
+                                )
+                            })
+                    }),
             )
             // Right detail pane
             .child(if let Some(c) = active_contact {
@@ -773,7 +822,9 @@ impl Nimbra {
                                     })),
                             ),
                     )
-                    .child(
+                    .child({
+                        let total_hist = c.rows.len();
+                        let shown_hist = total_hist.min(MAX_CONTACT_HISTORY_RENDER);
                         div()
                             .id("contacts-history-scroll")
                             .flex_1()
@@ -791,75 +842,96 @@ impl Nimbra {
                                     .text_color(t.text2)
                                     .child(t!("contacts-hub-history")),
                             )
-                            .children(c.rows.into_iter().filter_map(|row| {
-                                let m = self.mails.get(row)?;
-                                let has_att = m.has_attachments == Some(true);
-                                let subject = m.shown_subject().to_string();
-                                let snippet = m.snippet.clone();
-                                let time = m.time.clone();
-                                Some(
-                                    div()
-                                        .id(("contact-mail", row))
-                                        .flex()
-                                        .items_center()
-                                        .gap(dp(10.))
-                                        .px(dp(12.))
-                                        .py(dp(9.))
-                                        .rounded(dp(8.))
-                                        .bg(t.raised)
-                                        .border_1()
-                                        .border_color(t.border)
-                                        .cursor_pointer()
-                                        .hover(move |s| s.bg(hover))
-                                        .child(
+                            .children(
+                                c.rows
+                                    .into_iter()
+                                    .take(MAX_CONTACT_HISTORY_RENDER)
+                                    .filter_map(|row| {
+                                        let m = self.mails.get(row)?;
+                                        let has_att = m.has_attachments == Some(true);
+                                        let subject = m.shown_subject().to_string();
+                                        let snippet = m.snippet.clone();
+                                        let time = m.time.clone();
+                                        Some(
                                             div()
+                                                .id(("contact-mail", row))
                                                 .flex()
-                                                .flex_col()
-                                                .flex_1()
-                                                .min_w(dp(0.))
-                                                .gap(dp(2.))
+                                                .items_center()
+                                                .gap(dp(10.))
+                                                .px(dp(12.))
+                                                .py(dp(9.))
+                                                .rounded(dp(8.))
+                                                .bg(t.raised)
+                                                .border_1()
+                                                .border_color(t.border)
+                                                .cursor_pointer()
+                                                .hover(move |s| s.bg(hover))
                                                 .child(
                                                     div()
                                                         .flex()
-                                                        .items_center()
-                                                        .gap(dp(5.))
+                                                        .flex_col()
+                                                        .flex_1()
+                                                        .min_w(dp(0.))
+                                                        .gap(dp(2.))
+                                                        .child(
+                                                            div()
+                                                                .flex()
+                                                                .items_center()
+                                                                .gap(dp(5.))
+                                                                .child(
+                                                                    div()
+                                                                        .truncate()
+                                                                        .text_size(dp(13.))
+                                                                        .font_weight(if m.unread {
+                                                                            FontWeight::SEMIBOLD
+                                                                        } else {
+                                                                            FontWeight::NORMAL
+                                                                        })
+                                                                        .text_color(t.text)
+                                                                        .child(subject),
+                                                                )
+                                                                .when(has_att, |d| {
+                                                                    d.child(icon(
+                                                                        "attach", 12., t.text3,
+                                                                    ))
+                                                                }),
+                                                        )
                                                         .child(
                                                             div()
                                                                 .truncate()
-                                                                .text_size(dp(13.))
-                                                                .font_weight(if m.unread {
-                                                                    FontWeight::SEMIBOLD
-                                                                } else {
-                                                                    FontWeight::NORMAL
-                                                                })
-                                                                .text_color(t.text)
-                                                                .child(subject),
-                                                        )
-                                                        .when(has_att, |d| {
-                                                            d.child(icon("attach", 12., t.text3))
-                                                        }),
+                                                                .text_size(dp(11.5))
+                                                                .text_color(t.text3)
+                                                                .child(snippet),
+                                                        ),
                                                 )
                                                 .child(
                                                     div()
-                                                        .truncate()
+                                                        .flex_none()
                                                         .text_size(dp(11.5))
                                                         .text_color(t.text3)
-                                                        .child(snippet),
-                                                ),
+                                                        .child(time),
+                                                )
+                                                .on_click(cx.listener(move |this, _, _, cx| {
+                                                    this.open_thread_from_hub(row, cx);
+                                                })),
                                         )
-                                        .child(
-                                            div()
-                                                .flex_none()
-                                                .text_size(dp(11.5))
-                                                .text_color(t.text3)
-                                                .child(time),
-                                        )
-                                        .on_click(cx.listener(move |this, _, _, cx| {
-                                            this.open_thread_from_hub(row, cx);
-                                        })),
+                                    }),
+                            )
+                            .when(total_hist > shown_hist, |d| {
+                                d.child(
+                                    div()
+                                        .py(dp(8.))
+                                        .text_center()
+                                        .text_size(dp(11.5))
+                                        .text_color(t.text3)
+                                        .child(t!(
+                                            "hub-truncated-hint",
+                                            shown = shown_hist,
+                                            total = total_hist
+                                        )),
                                 )
-                            })),
-                    )
+                            })
+                    })
                     .into_any_element()
             } else {
                 div()
@@ -1366,16 +1438,15 @@ impl Nimbra {
             .id("compose-tpl-popover")
             .flex()
             .flex_col()
-            .w(dp(280.))
-            .max_h(dp(260.))
+            .w_full()
+            .max_h(dp(180.))
             .overflow_y_scroll()
             .p(dp(6.))
             .gap(dp(2.))
             .rounded(dp(10.))
-            .bg(t.surface)
+            .bg(t.raised)
             .border_1()
             .border_color(t.border)
-            .shadow(vec![shadow(t.shadow, 6., 18., -2.)])
             .child(
                 div()
                     .flex()
