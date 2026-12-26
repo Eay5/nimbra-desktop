@@ -2016,7 +2016,9 @@ fn an_empty_space_shows_its_hero_and_both_columns_and_its_header_on_the_inset() 
         was = now;
     }
     let (header, add) = was;
-    let inset = f32::from(crate::ui::to_screen(super::sidebar::SIDEBAR_INSET));
+    let inset = f32::from(crate::ui::to_screen(
+        nimbra.read_with(cx, |n, _| n.nav_rail_width()) + super::sidebar::SIDEBAR_INSET,
+    ));
     assert!((f32::from(header.left()) - inset).abs() < 0.5, "{header:?}");
     // Within a point: on a Mac the switcher's + can land a point short of the header's
     // edge (223 against 224), from how the two rows' widths round there.
