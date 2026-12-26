@@ -1497,7 +1497,7 @@ impl Nimbra {
 
     /// The sidebar's colours for what it shows: one account shown, what is selected takes
     /// its colour, if it has one. All inboxes keeps the app's own.
-    fn sidebar_tinted(&self, t: &Theme) -> Theme {
+    pub(super) fn sidebar_tinted(&self, t: &Theme) -> Theme {
         let tinted = if self.mailbox.is_every() {
             *t
         } else {

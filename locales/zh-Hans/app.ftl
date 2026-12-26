@@ -128,7 +128,6 @@ app-delete-label-also-mail = 同时删除该标签下的关联邮件
 
 sidebar-todo = 日程
 rail-mail = 邮件
-rail-recent = 最近
 rail-attachments = 附件
 rail-contacts = 通讯录
 rail-rules = 规则

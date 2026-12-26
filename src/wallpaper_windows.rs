@@ -190,7 +190,7 @@ fn cut(
 }
 
 #[cfg(target_os = "windows")]
-pub use system::{fade, reload, sidebar};
+pub use system::{fade, rail, reload, sidebar};
 
 #[cfg(target_os = "windows")]
 mod system {
@@ -245,6 +245,7 @@ mod system {
         Whole,
         Top,
         Bottom,
+        Rail,
     }
 
     /// What a cut was made of: the same again needs no new one.
@@ -259,8 +260,8 @@ mod system {
 
     thread_local! {
         /// The cut last drawn for each `Part`. The main window's: only it has the sidebar.
-        static CUTS: RefCell<[Option<Cut>; 3]> =
-            const { RefCell::new([None, None, None]) };
+        static CUTS: RefCell<[Option<Cut>; 4]> =
+            const { RefCell::new([None, None, None, None]) };
     }
 
     /// Reads the desktop pictures again, off the main thread, then `Event::Wallpaper`.
@@ -339,6 +340,20 @@ mod system {
             .left_0()
             // Under its border too, which is clear while it floats.
             .right(px(-1.))
+        })
+    }
+
+    /// The desktop picture over the far-left navigation rail's colour, matching `sidebar`.
+    pub fn rail() -> Option<impl IntoElement> {
+        (!crate::display_prefs::opaque_sidebar()).then(|| {
+            canvas(
+                |_, _, _| {},
+                move |bounds, _, window, _| {
+                    paint(Part::Rail, bounds, 0., 1., |_| SHOWS, window);
+                },
+            )
+            .absolute()
+            .inset_0()
         })
     }
 
@@ -427,7 +442,7 @@ mod system {
         let across = (area.w / CUT).ceil().max(1.);
         // A fade is short, and as smooth as its rows are many.
         let down = match part {
-            Part::Whole => area.h / CUT,
+            Part::Whole | Part::Rail => area.h / CUT,
             Part::Top | Part::Bottom => area.h,
         };
         let down = down.ceil().max(1.);

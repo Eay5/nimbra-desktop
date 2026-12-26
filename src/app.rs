@@ -6953,7 +6953,7 @@ impl Nimbra {
             .text_size(dp(13.))
             .line_height(dp(18.))
             .text_color(t.text)
-            // Far-left primary navigation rail (邮件 / 最近 / 附件 / 日程 / 通讯录 / 规则 / 设置).
+            // Far-left primary navigation rail (邮件 / 附件 / 日程 / 通讯录 / 规则 / 设置).
             .when(self.nav_rail_width() > 0., |d| {
                 d.child(self.nav_rail(&t, cx))
             })

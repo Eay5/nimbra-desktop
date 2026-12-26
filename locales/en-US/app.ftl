@@ -132,7 +132,6 @@ app-delete-label-also-mail = Also delete emails under this label
 
 sidebar-todo = Schedule
 rail-mail = Mail
-rail-recent = Recent
 rail-attachments = Files
 rail-contacts = Contacts
 rail-rules = Rules

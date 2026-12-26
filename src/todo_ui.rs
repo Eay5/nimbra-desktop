@@ -15,8 +15,15 @@ impl Nimbra {
     pub(super) fn nav_rail(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
         let hub = self.workspace.hub;
         let pending_todo = self.todo.today_pending_count();
-        let hover = t.hover;
-        let selected_bg = t.selected;
+        let st = self.sidebar_tinted(t);
+        let hover = st.hover;
+        let selected_bg = st.selected;
+
+        #[cfg(target_os = "windows")]
+        let glass = crate::wallpaper_windows::rail();
+        #[cfg(not(target_os = "windows"))]
+        let glass = None::<gpui::Div>;
+        let rail_veil = gpui::black().opacity(if st.sidebar.l > 0.5 { 0.035 } else { 0.12 });
 
         let rail_btn = |id: &'static str,
                         glyph: &'static str,
@@ -41,8 +48,12 @@ impl Nimbra {
                 .cursor_pointer()
                 .when(active, |d| d.bg(selected_bg))
                 .when(!active, |d| d.hover(move |s| s.bg(hover)))
-                .tooltip(tip(t.dark, label.clone(), ""))
-                .child(icon(glyph, 19., if active { t.violet } else { t.text2 }))
+                .tooltip(tip(st.dark, label.clone(), ""))
+                .child(icon(
+                    glyph,
+                    19.,
+                    if active { st.accent_text } else { st.text2 },
+                ))
                 .child(
                     div()
                         .text_size(dp(10.))
@@ -51,7 +62,7 @@ impl Nimbra {
                         } else {
                             FontWeight::MEDIUM
                         })
-                        .text_color(if active { t.violet } else { t.text3 })
+                        .text_color(if active { st.accent_text } else { st.text3 })
                         .child(label),
                 )
                 .when_some(badge.filter(|&n| n > 0), |d, n| {
@@ -62,7 +73,7 @@ impl Nimbra {
                             .right(dp(2.))
                             .px(dp(4.))
                             .rounded(dp(99.))
-                            .bg(t.rose)
+                            .bg(st.rose)
                             .text_size(dp(9.5))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(gpui::white())
@@ -77,18 +88,22 @@ impl Nimbra {
 
         div()
             .id("nav-rail")
+            .relative()
             .flex()
             .flex_col()
             .flex_none()
             .items_center()
             .w(dp(NAV_RAIL_W))
             .h_full()
-            .pt(dp(14.))
-            .pb(dp(14.))
-            .gap(dp(8.))
-            .bg(t.surface)
+            .pt(dp(12.))
+            .pb(dp(12.))
+            .gap(dp(6.))
+            .bg(st.sidebar)
             .border_r_1()
-            .border_color(t.border)
+            .border_color(st.border)
+            .text_color(st.text)
+            .children(glass)
+            .child(div().absolute().inset_0().bg(rail_veil))
             // Mail button (邮件)
             .child(
                 rail_btn(
@@ -96,30 +111,11 @@ impl Nimbra {
                     "mail",
                     t!("rail-mail"),
                     None,
-                    hub == crate::workspace::ActiveHub::Mail && !self.workspace.recent_only,
+                    hub == crate::workspace::ActiveHub::Mail,
                     None,
                 )
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.workspace.recent_only = false;
-                    this.set_hub(crate::workspace::ActiveHub::Mail, cx);
-                })),
-            )
-            // Recently viewed shortcut (最近查看)
-            .child(
-                rail_btn(
-                    "rail-recent",
-                    "clock",
-                    t!("rail-recent"),
-                    Some(t!("recent-filter-pill")),
-                    hub == crate::workspace::ActiveHub::Mail && self.workspace.recent_only,
-                    Some(self.workspace.recent.len()),
-                )
-                .on_click(cx.listener(|this, _, _, cx| {
-                    let next = !this.workspace.recent_only;
-                    this.workspace.recent_only = next;
-                    if next {
-                        this.workspace.attachments_only = false;
-                    }
                     this.set_hub(crate::workspace::ActiveHub::Mail, cx);
                 })),
             )
