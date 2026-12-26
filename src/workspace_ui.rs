@@ -449,16 +449,16 @@ impl Nimbra {
         });
         if !to_move.is_empty() && !self.in_scheduled() {
             for (label_id, batch) in to_move {
-                self.picked = batch;
+                self.picked = batch.into_iter().collect();
                 self.move_selected(MoveTarget::Label(label_id), cx);
             }
         }
         if !to_archive.is_empty() && !self.in_scheduled() {
-            self.picked = to_archive;
+            self.picked = to_archive.into_iter().collect();
             self.remove_picked(mail::Change::Archive, cx);
         }
         if !to_trash.is_empty() && !self.in_scheduled() {
-            self.picked = to_trash;
+            self.picked = to_trash.into_iter().collect();
             self.remove_picked(mail::Change::Trash, cx);
         }
         let rest = total_matched.saturating_sub(applied);
@@ -813,7 +813,7 @@ impl Nimbra {
                                                 this.fetch_attachment(
                                                     file_dl.clone(),
                                                     Some(acct.as_str()),
-                                                    crate::reading::Fetch::Show,
+                                                    crate::app::reading::Fetch::Show,
                                                     None,
                                                     cx,
                                                 );
@@ -845,7 +845,7 @@ impl Nimbra {
                                                 this.fetch_attachment(
                                                     file.clone(),
                                                     Some(acct.as_str()),
-                                                    crate::reading::Fetch::Open,
+                                                    crate::app::reading::Fetch::Open,
                                                     None,
                                                     cx,
                                                 );
@@ -1206,7 +1206,7 @@ impl Nimbra {
                                         div()
                                             .text_size(dp(12.5))
                                             .text_color(t.text2)
-                                            .child(c.email),
+                                            .child(c.email.clone()),
                                     )
                                     .child(
                                         div()
