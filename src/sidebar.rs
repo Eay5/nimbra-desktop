@@ -2142,6 +2142,61 @@ impl Nimbra {
                         self.label_in_view(t, line, false, say_folder, &cursor, key, level(key), cx)
                     }));
                 }
+                // Permanent MailMaster-style quick filters directly under Inbox.
+                if view.base() == View::Inbox {
+                    let recent_count = (!self.workspace.recent.is_empty())
+                        .then(|| self.workspace.recent.len().to_string());
+                    let recent_on = self.workspace.recent_only;
+                    rows.push(
+                        nav(
+                            t,
+                            "clock",
+                            &t!("recent-filter-pill"),
+                            recent_count,
+                            recent_on,
+                            None,
+                        )
+                        .id(("sidebar-quick-recent", view_key(view)))
+                        .role(gpui::Role::Button)
+                        .aria_label(t!("recent-filter-pill"))
+                        .press(t)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.set_hub(crate::workspace::ActiveHub::Mail, cx);
+                            let next = !this.workspace.recent_only;
+                            this.workspace.recent_only = next;
+                            if next {
+                                this.workspace.attachments_only = false;
+                            }
+                            cx.notify();
+                        }))
+                        .into_any_element(),
+                    );
+                    let attach_on = self.workspace.attachments_only;
+                    rows.push(
+                        nav(
+                            t,
+                            "attach",
+                            &t!("list-aggregate-has-attachment"),
+                            None,
+                            attach_on,
+                            None,
+                        )
+                        .id(("sidebar-quick-attach", view_key(view)))
+                        .role(gpui::Role::Button)
+                        .aria_label(t!("list-aggregate-has-attachment"))
+                        .press(t)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.set_hub(crate::workspace::ActiveHub::Mail, cx);
+                            let next = !this.workspace.attachments_only;
+                            this.workspace.attachments_only = next;
+                            if next {
+                                this.workspace.recent_only = false;
+                            }
+                            cx.notify();
+                        }))
+                        .into_any_element(),
+                    );
+                }
             }
             rows
         };

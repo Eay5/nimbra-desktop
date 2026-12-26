@@ -1999,7 +1999,8 @@ pub struct Nimbra {
     contact_search_input: Entity<TextInput>,
     _contact_search_events: gpui::Subscription,
     rule_name_input: Entity<TextInput>,
-    rule_match_input: Entity<TextInput>,
+    rule_sender_input: Entity<TextInput>,
+    rule_subject_input: Entity<TextInput>,
     tpl_name_input: Entity<TextInput>,
     tpl_body_input: Entity<TextInput>,
     /// Switched to Unread with a thread open that was read already: that thread, which is
@@ -2438,10 +2439,18 @@ impl Nimbra {
                 Theme::dark().violet,
             )
         });
-        let rule_match_input = cx.new(|cx| {
+        let rule_sender_input = cx.new(|cx| {
             TextInput::translated(
                 cx,
-                || t!("rules-match-placeholder"),
+                || t!("rules-sender-placeholder"),
+                Theme::dark().text3,
+                Theme::dark().violet,
+            )
+        });
+        let rule_subject_input = cx.new(|cx| {
+            TextInput::translated(
+                cx,
+                || t!("rules-subject-placeholder"),
                 Theme::dark().text3,
                 Theme::dark().violet,
             )
@@ -2935,7 +2944,8 @@ impl Nimbra {
             contact_search_input,
             _contact_search_events: contact_search_events,
             rule_name_input,
-            rule_match_input,
+            rule_sender_input,
+            rule_subject_input,
             tpl_name_input,
             tpl_body_input,
             unread_left_out: None,

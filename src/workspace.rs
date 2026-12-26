@@ -115,7 +115,8 @@ impl AttachmentKind {
 /// One extracted attachment entry for the Attachments Center.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AttachmentEntry {
-    pub row: usize,
+    /// Index inside the currently displayed `self.mails`, or `None` when sourced from cache.
+    pub row: Option<usize>,
     pub thread_id: String,
     pub name: String,
     pub mime: String,
@@ -150,10 +151,27 @@ pub fn format_size(bytes: u64) -> String {
 }
 
 /// Collects non-calendar attachments from the given mail slice, sorted newest first.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn extract_attachments(mails: &[Mail]) -> Vec<AttachmentEntry> {
+    extract_attachments_all(mails, &[])
+}
+
+/// Collects non-calendar attachments across active `mails` and cached mailbox rows,
+/// deduplicating by thread id so active rows keep their live index.
+pub fn extract_attachments_all(active: &[Mail], cached: &[&Mail]) -> Vec<AttachmentEntry> {
     let mut out = Vec::new();
-    for (row, mail) in mails.iter().enumerate() {
+    let mut seen: HashSet<String> = HashSet::new();
+    let iter = active
+        .iter()
+        .enumerate()
+        .map(|(i, m)| (Some(i), m))
+        .chain(cached.iter().map(|&m| (None, m)));
+
+    for (row, mail) in iter {
         let thread_id = mail.id.clone().unwrap_or_default();
+        if !thread_id.is_empty() && !seen.insert(thread_id.clone()) {
+            continue;
+        }
         let sender = mail.sender.trim().to_string();
         let subject = mail.shown_subject().to_string();
         let time = mail.time.to_string();
@@ -200,7 +218,7 @@ pub fn extract_attachments(mails: &[Mail]) -> Vec<AttachmentEntry> {
     out
 }
 
-/// One aggregated contact extracted from the loaded mail list.
+/// One aggregated contact extracted from loaded and cached mail lists.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ContactEntry {
     pub email: String,
@@ -210,13 +228,33 @@ pub struct ContactEntry {
     pub attachment_count: usize,
     pub latest_ts: i64,
     pub latest_time: String,
-    pub rows: Vec<usize>,
+    /// `(live_row_index, thread_id)` sorted newest first.
+    pub rows: Vec<(Option<usize>, String)>,
 }
 
 /// Aggregates unique contacts from `mails`, sorted by most recent conversation first.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn extract_contacts(mails: &[Mail]) -> Vec<ContactEntry> {
+    extract_contacts_all(mails, &[])
+}
+
+/// Aggregates unique contacts across active `mails` and cached mailbox rows,
+/// deduplicating by thread id so counts stay accurate across folders.
+pub fn extract_contacts_all(active: &[Mail], cached: &[&Mail]) -> Vec<ContactEntry> {
     let mut map: HashMap<String, ContactEntry> = HashMap::new();
-    for (row, mail) in mails.iter().enumerate() {
+    let mut row_ts: HashMap<String, Vec<(i64, Option<usize>, String)>> = HashMap::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    let iter = active
+        .iter()
+        .enumerate()
+        .map(|(i, m)| (Some(i), m))
+        .chain(cached.iter().map(|&m| (None, m)));
+
+    for (row, mail) in iter {
+        let thread_id = mail.id.clone().unwrap_or_default();
+        if !thread_id.is_empty() && !seen.insert(thread_id.clone()) {
+            continue;
+        }
         let email = sender_email(mail);
         if email.is_empty() {
             continue;
@@ -232,7 +270,7 @@ pub fn extract_contacts(mails: &[Mail]) -> Vec<ContactEntry> {
         };
         let has_att = usize::from(mail.has_attachments == Some(true));
         let entry = map.entry(email.clone()).or_insert_with(|| ContactEntry {
-            email,
+            email: email.clone(),
             display_name: display.clone(),
             domain,
             thread_count: 0,
@@ -243,7 +281,10 @@ pub fn extract_contacts(mails: &[Mail]) -> Vec<ContactEntry> {
         });
         entry.thread_count += 1;
         entry.attachment_count += has_att;
-        entry.rows.push(row);
+        row_ts
+            .entry(email)
+            .or_default()
+            .push((mail.timestamp_ms, row, thread_id));
         if mail.timestamp_ms > entry.latest_ts {
             entry.latest_ts = mail.timestamp_ms;
             entry.latest_time = mail.time.to_string();
@@ -255,8 +296,10 @@ pub fn extract_contacts(mails: &[Mail]) -> Vec<ContactEntry> {
     let mut contacts: Vec<ContactEntry> = map.into_values().collect();
     contacts.sort_by_key(|c| std::cmp::Reverse(c.latest_ts));
     for c in &mut contacts {
-        c.rows
-            .sort_by_key(|&r| std::cmp::Reverse(mails[r].timestamp_ms));
+        if let Some(mut list) = row_ts.remove(&c.email) {
+            list.sort_by_key(|(ts, _, _)| std::cmp::Reverse(*ts));
+            c.rows = list.into_iter().map(|(_, r, tid)| (r, tid)).collect();
+        }
     }
     contacts
 }
@@ -269,17 +312,25 @@ pub enum RuleAction {
     MarkRead,
     Archive,
     Star,
+    MoveToLabel,
     Trash,
 }
 
 impl RuleAction {
-    pub const ALL: [Self; 4] = [Self::MarkRead, Self::Archive, Self::Star, Self::Trash];
+    pub const ALL: [Self; 5] = [
+        Self::MarkRead,
+        Self::Archive,
+        Self::Star,
+        Self::MoveToLabel,
+        Self::Trash,
+    ];
 
     pub fn icon(self) -> &'static str {
         match self {
             Self::MarkRead => "mail-open",
             Self::Archive => "archive",
             Self::Star => "star",
+            Self::MoveToLabel => "folder-input",
             Self::Trash => "trash",
         }
     }
@@ -291,13 +342,17 @@ pub struct MailRule {
     pub id: String,
     pub name: String,
     pub enabled: bool,
-    /// Comma/semicolon/whitespace separated tokens matching sender email, domain, or subject.
+    /// Matches sender email or domain substring.
     #[serde(default)]
     pub sender_or_domain: String,
+    /// Matches subject or snippet substring.
     #[serde(default)]
     pub subject_keyword: String,
     #[serde(default)]
     pub action: RuleAction,
+    /// Target folder/label id when `action == RuleAction::MoveToLabel`.
+    #[serde(default)]
+    pub target_label: String,
 }
 
 impl MailRule {
@@ -417,6 +472,9 @@ pub struct WorkspaceState {
     pub rules_tab: RulesTab,
     pub rules: Vec<MailRule>,
     pub new_rule_action: RuleAction,
+    pub new_rule_label: String,
+    /// In-memory set of `"{rule_id}:{account}:{thread_id}"` already auto-processed this session.
+    pub auto_applied_rules: HashSet<String>,
     pub templates: Vec<MailTemplate>,
     /// Whether the quick template picker popup is open inside the composer.
     pub template_picker_open: bool,
@@ -497,31 +555,44 @@ impl WorkspaceState {
         self.recent.iter().any(|k| k == &key)
     }
 
-    pub fn add_rule(&mut self, name: &str, matcher: &str, action: RuleAction) -> bool {
+    pub fn add_rule(
+        &mut self,
+        name: &str,
+        sender_or_domain: &str,
+        subject_keyword: &str,
+        action: RuleAction,
+        target_label: &str,
+    ) -> bool {
         let name = name.trim();
-        let matcher = matcher.trim();
-        if matcher.is_empty() {
+        let sender_or_domain = sender_or_domain.trim();
+        let subject_keyword = subject_keyword.trim();
+        let target_label = target_label.trim();
+        if sender_or_domain.is_empty() && subject_keyword.is_empty() {
+            return false;
+        }
+        if action == RuleAction::MoveToLabel && target_label.is_empty() {
             return false;
         }
         let id = next_id("rule-", self.rules.iter().map(|r| r.id.as_str()));
-        let rule_name = if name.is_empty() {
-            matcher.to_string()
-        } else {
+        let rule_name = if !name.is_empty() {
             name.to_string()
-        };
-        let (sender_or_domain, subject_keyword) = if matcher.contains('@') || matcher.contains('.')
-        {
-            (matcher.to_string(), String::new())
+        } else if !sender_or_domain.is_empty() {
+            sender_or_domain.to_string()
         } else {
-            (String::new(), matcher.to_string())
+            subject_keyword.to_string()
         };
         self.rules.push(MailRule {
             id,
             name: rule_name,
             enabled: true,
-            sender_or_domain,
-            subject_keyword,
+            sender_or_domain: sender_or_domain.to_string(),
+            subject_keyword: subject_keyword.to_string(),
             action,
+            target_label: if action == RuleAction::MoveToLabel {
+                target_label.to_string()
+            } else {
+                String::new()
+            },
         });
         self.save_rules();
         true
@@ -544,7 +615,7 @@ impl WorkspaceState {
 
     pub fn add_template(&mut self, name: &str, body: &str) -> bool {
         let name = name.trim();
-        let body = body.trim();
+        let body = body.trim().replace("\\n", "\n");
         if name.is_empty() || body.is_empty() {
             return false;
         }
@@ -552,7 +623,7 @@ impl WorkspaceState {
         self.templates.push(MailTemplate {
             id,
             name: name.to_string(),
-            body: body.to_string(),
+            body,
         });
         self.save_templates();
         true
@@ -670,6 +741,7 @@ mod tests {
             sender_or_domain: "@github.com".into(),
             subject_keyword: "release".into(),
             action: RuleAction::Archive,
+            target_label: String::new(),
         };
         let m1 = sample_mail("1", "GitHub", "noreply@github.com", "New Release v1.0", 100);
         let m2 = sample_mail("2", "GitHub", "noreply@github.com", "Security alert", 100);
@@ -753,5 +825,46 @@ mod tests {
         assert_eq!(tpls[0].name, "请假申请");
         assert_eq!(tpls[1].name, "工作周报");
         assert_eq!(tpls[2].name, "发票抬头信息");
+    }
+
+    #[test]
+    fn cached_mail_extraction_deduplicates_by_thread_id() {
+        let mut active = sample_mail("t1", "Alice", "alice@x.com", "Active", 200);
+        active.has_attachments = Some(true);
+        let mut dup = sample_mail("t1", "Alice", "alice@x.com", "Cached dup", 100);
+        dup.has_attachments = Some(true);
+        let mut extra = sample_mail("t2", "Bob", "bob@y.com", "Cached only", 300);
+        extra.has_attachments = Some(true);
+
+        let atts = extract_attachments_all(&[active.clone()], &[&dup, &extra]);
+        assert_eq!(atts.len(), 2);
+        assert_eq!(atts[0].row, None);
+        assert_eq!(atts[0].thread_id, "t2");
+        assert_eq!(atts[1].row, Some(0));
+        assert_eq!(atts[1].thread_id, "t1");
+
+        let contacts = extract_contacts_all(&[active], &[&dup, &extra]);
+        assert_eq!(contacts.len(), 2);
+        let alice = contacts.iter().find(|c| c.email == "alice@x.com").unwrap();
+        assert_eq!(alice.thread_count, 1);
+        assert_eq!(alice.rows, vec![(Some(0), "t1".to_string())]);
+    }
+
+    #[test]
+    fn dual_condition_move_rule_and_multiline_template() {
+        let mut ws = WorkspaceState::default();
+        assert!(!ws.add_rule("Empty", "", "", RuleAction::MarkRead, ""));
+        assert!(!ws.add_rule("No label", "@a.com", "", RuleAction::MoveToLabel, ""));
+        assert!(ws.add_rule(
+            "Invoices",
+            "@stripe.com",
+            "invoice",
+            RuleAction::MoveToLabel,
+            "FIN"
+        ));
+        assert_eq!(ws.rules.len(), 1);
+        assert_eq!(ws.rules[0].target_label, "FIN");
+        assert!(ws.add_template("Greeting", "Hi\\nLine2"));
+        assert_eq!(ws.templates[0].body, "Hi\nLine2");
     }
 }

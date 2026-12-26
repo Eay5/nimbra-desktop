@@ -7,12 +7,14 @@
 
 use super::*;
 use crate::workspace::{
-    ActiveHub, AttachmentKind, RuleAction, RulesTab, extract_attachments, extract_contacts,
+    ActiveHub, AttachmentKind, RuleAction, RulesTab, extract_attachments_all, extract_contacts_all,
     format_size,
 };
 
 /// Maximum threads modified per manual "run mail rules now" click (protects slow IMAP servers).
 const MAX_RULE_BATCH: usize = 100;
+/// Maximum new unread threads auto-processed per inbox sync pass.
+const MAX_AUTO_RULE_BATCH: usize = 20;
 /// Maximum items rendered inside hub scroll views so 10k+ thread accounts stay responsive.
 const MAX_ATT_RENDER: usize = 200;
 const MAX_CONTACTS_RENDER: usize = 200;
@@ -29,23 +31,33 @@ impl Nimbra {
         cx.notify();
     }
 
-    /// Jumps from Attachments Center or Contacts Hub directly into a mail thread.
-    pub(super) fn open_thread_from_hub(&mut self, row: usize, cx: &mut Context<Self>) {
-        if row >= self.mails.len() {
+    /// Jumps from Attachments Center or Contacts Hub directly into a mail thread
+    /// (falling back to `open_thread` for items sourced from another cached mailbox).
+    pub(super) fn open_thread_from_hub(
+        &mut self,
+        row: Option<usize>,
+        thread_id: String,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(r) = row.filter(|&r| r < self.mails.len()) {
+            let demo_q = self.demo_query();
+            if !self.shows(r, &demo_q) {
+                self.unread_only = false;
+                self.workspace.recent_only = false;
+                self.workspace.attachments_only = false;
+                self.aggregate.draft.clear();
+            }
+            self.set_hub(ActiveHub::Mail, cx);
+            self.selected = r;
+            self.picked.clear();
+            self.open_selected(cx);
+            cx.notify();
             return;
         }
-        let demo_q = self.demo_query();
-        if !self.shows(row, &demo_q) {
-            self.unread_only = false;
-            self.workspace.recent_only = false;
-            self.workspace.attachments_only = false;
-            self.aggregate.draft.clear();
+        if !thread_id.is_empty() {
+            self.set_hub(ActiveHub::Mail, cx);
+            self.open_thread(thread_id, cx);
         }
-        self.set_hub(ActiveHub::Mail, cx);
-        self.selected = row;
-        self.picked.clear();
-        self.open_selected(cx);
-        cx.notify();
     }
 
     /// Opens a fresh composer pre-addressed to `email` from the Contacts Hub.
@@ -73,12 +85,19 @@ impl Nimbra {
     /// Submits a new client-side mail rule from the Rules Hub inputs.
     pub(super) fn submit_new_rule(&mut self, cx: &mut Context<Self>) {
         let name = self.rule_name_input.read(cx).text();
-        let matcher = self.rule_match_input.read(cx).text();
+        let sender = self.rule_sender_input.read(cx).text();
+        let subject = self.rule_subject_input.read(cx).text();
         let action = self.workspace.new_rule_action;
-        if self.workspace.add_rule(&name, &matcher, action) {
+        let label = self.workspace.new_rule_label.clone();
+        if self
+            .workspace
+            .add_rule(&name, &sender, &subject, action, &label)
+        {
             self.rule_name_input
                 .update(cx, |input, cx| input.set(String::new(), 0, cx));
-            self.rule_match_input
+            self.rule_sender_input
+                .update(cx, |input, cx| input.set(String::new(), 0, cx));
+            self.rule_subject_input
                 .update(cx, |input, cx| input.set(String::new(), 0, cx));
             cx.notify();
         }
@@ -97,8 +116,71 @@ impl Nimbra {
         }
     }
 
-    /// Runs all enabled client-side mail rules across the current loaded inbox (capped at 100).
-    pub(super) fn run_mail_rules_now(&mut self, cx: &mut Context<Self>) {
+    /// Imports a multi-line template body directly from the system clipboard.
+    pub(super) fn import_template_from_clipboard(&mut self, cx: &mut Context<Self>) {
+        let Some(text) = cx
+            .read_from_clipboard()
+            .and_then(|item| item.text())
+            .filter(|s| !s.trim().is_empty())
+        else {
+            self.notice = Some(t!("tpl-clipboard-empty"));
+            cx.notify();
+            return;
+        };
+        let typed_name = self.tpl_name_input.read(cx).text();
+        let name = if !typed_name.trim().is_empty() {
+            typed_name
+        } else {
+            text.lines()
+                .find(|l| !l.trim().is_empty())
+                .map(|l| short(l.trim(), 20).to_string())
+                .unwrap_or_else(|| t!("tpl-default-name").to_string())
+        };
+        if self.workspace.add_template(&name, &text) {
+            self.tpl_name_input
+                .update(cx, |input, cx| input.set(String::new(), 0, cx));
+            self.tpl_body_input
+                .update(cx, |input, cx| input.set(String::new(), 0, cx));
+            cx.notify();
+        }
+    }
+
+    /// Saves the active composer's body as a reusable template.
+    pub(super) fn save_composer_as_template(&mut self, cx: &mut Context<Self>) {
+        let Some(composer) = self.compose.as_ref() else {
+            return;
+        };
+        let body = if composer.rich {
+            composer.text.clone()
+        } else {
+            composer
+                .lines
+                .iter()
+                .map(|l| l.read(cx).text())
+                .collect::<Vec<_>>()
+                .join("\n")
+        };
+        let subject = composer.subject.read(cx).text();
+        let name = if !subject.trim().is_empty() {
+            short(subject.trim(), 24).to_string()
+        } else {
+            t!("tpl-default-name").to_string()
+        };
+        if self.workspace.add_template(&name, &body) {
+            self.notice = Some(t!("tpl-saved-from-compose"));
+            cx.notify();
+        }
+    }
+
+    /// Silently runs enabled client-side mail rules against newly arrived unread inbox mail.
+    pub(super) fn auto_apply_mail_rules(&mut self, cx: &mut Context<Self>) {
+        if !inbox_like(self.mailbox)
+            || self.is_demo()
+            || self.in_scheduled()
+            || !self.picked.is_empty()
+        {
+            return;
+        }
         let enabled: Vec<_> = self
             .workspace
             .rules
@@ -107,17 +189,67 @@ impl Nimbra {
             .cloned()
             .collect();
         if enabled.is_empty() {
-            self.notice = Some(t!("rules-run-none-enabled"));
-            cx.notify();
             return;
         }
+        let mut candidates = Vec::new();
+        for (i, mail) in self.mails.iter().enumerate() {
+            if !mail.unread || self.done.get(i).copied().unwrap_or(false) {
+                continue;
+            }
+            let Some(rule) = enabled.iter().find(|r| r.matches(mail)) else {
+                continue;
+            };
+            let (tid, acct) = self.thread_key(mail);
+            let seen_key = format!("{}:{acct}:{tid}", rule.id);
+            if self.workspace.auto_applied_rules.insert(seen_key) {
+                candidates.push(i);
+            }
+        }
+        if !candidates.is_empty() {
+            self.apply_rules_to_rows(candidates, true, cx);
+        }
+    }
+
+    /// Runs all enabled client-side mail rules across the current loaded mailbox (capped at 100).
+    pub(super) fn run_mail_rules_now(&mut self, cx: &mut Context<Self>) {
+        let rows: Vec<usize> = (0..self.mails.len())
+            .filter(|&i| !self.done.get(i).copied().unwrap_or(false))
+            .collect();
+        self.apply_rules_to_rows(rows, false, cx);
+    }
+
+    fn apply_rules_to_rows(&mut self, rows: Vec<usize>, auto: bool, cx: &mut Context<Self>) {
+        let enabled: Vec<_> = self
+            .workspace
+            .rules
+            .iter()
+            .filter(|r| r.enabled)
+            .cloned()
+            .collect();
+        if enabled.is_empty() {
+            if !auto {
+                self.notice = Some(t!("rules-run-none-enabled"));
+                cx.notify();
+            }
+            return;
+        }
+        let limit = if auto {
+            MAX_AUTO_RULE_BATCH
+        } else {
+            MAX_RULE_BATCH
+        };
         let mut to_read = Vec::new();
         let mut to_star = Vec::new();
         let mut to_archive = Vec::new();
         let mut to_trash = Vec::new();
+        let mut to_move: std::collections::HashMap<String, Vec<usize>> =
+            std::collections::HashMap::new();
         let mut total_matched = 0usize;
 
-        for (i, mail) in self.mails.iter().enumerate() {
+        for i in rows {
+            let Some(mail) = self.mails.get(i) else {
+                continue;
+            };
             if self.done.get(i).copied().unwrap_or(false) {
                 continue;
             }
@@ -127,39 +259,55 @@ impl Nimbra {
             match rule.action {
                 RuleAction::MarkRead if mail.unread => {
                     total_matched += 1;
-                    if total_matched <= MAX_RULE_BATCH {
+                    if total_matched <= limit {
                         to_read.push(i);
                     }
                 }
                 RuleAction::Star if !mail.starred => {
                     total_matched += 1;
-                    if total_matched <= MAX_RULE_BATCH {
+                    if total_matched <= limit {
                         to_star.push(i);
                     }
                 }
                 RuleAction::Archive => {
                     total_matched += 1;
-                    if total_matched <= MAX_RULE_BATCH {
+                    if total_matched <= limit {
                         to_archive.push(i);
+                    }
+                }
+                RuleAction::MoveToLabel if !rule.target_label.is_empty() => {
+                    let valid = self.labels.iter().any(|l| l.id == rule.target_label);
+                    if valid {
+                        total_matched += 1;
+                        if total_matched <= limit {
+                            to_move
+                                .entry(rule.target_label.clone())
+                                .or_default()
+                                .push(i);
+                        }
                     }
                 }
                 RuleAction::Trash => {
                     total_matched += 1;
-                    if total_matched <= MAX_RULE_BATCH {
+                    if total_matched <= limit {
                         to_trash.push(i);
                     }
                 }
-                RuleAction::MarkRead | RuleAction::Star => {}
+                RuleAction::MarkRead | RuleAction::Star | RuleAction::MoveToLabel => {}
             }
         }
 
         if total_matched == 0 {
-            self.notice = Some(t!("rules-run-zero"));
-            cx.notify();
+            if !auto {
+                self.notice = Some(t!("rules-run-zero"));
+                cx.notify();
+            }
             return;
         }
 
-        let applied = to_read.len() + to_star.len() + to_archive.len() + to_trash.len();
+        let moved_count: usize = to_move.values().map(Vec::len).sum();
+        let applied =
+            to_read.len() + to_star.len() + to_archive.len() + to_trash.len() + moved_count;
         self.gather(cx, |this, cx| {
             for row in to_read {
                 this.set_unread(row, false, cx);
@@ -168,6 +316,12 @@ impl Nimbra {
                 this.set_row_starred(row, true, cx);
             }
         });
+        if !to_move.is_empty() && !self.in_scheduled() {
+            for (label_id, batch) in to_move {
+                self.picked = batch;
+                self.move_selected(MoveTarget::Label(label_id), cx);
+            }
+        }
         if !to_archive.is_empty() && !self.in_scheduled() {
             self.picked = to_archive;
             self.remove_picked(mail::Change::Archive, cx);
@@ -177,7 +331,9 @@ impl Nimbra {
             self.remove_picked(mail::Change::Trash, cx);
         }
         let rest = total_matched.saturating_sub(applied);
-        self.notice = Some(if rest > 0 {
+        self.notice = Some(if auto {
+            t!("rules-run-auto-done", n = applied)
+        } else if rest > 0 {
             t!("rules-run-capped", done = applied, rest = rest)
         } else {
             t!("rules-run-done", n = applied)
@@ -223,6 +379,7 @@ impl Nimbra {
             RuleAction::MarkRead => t!("rules-action-read"),
             RuleAction::Archive => t!("rules-action-archive"),
             RuleAction::Star => t!("rules-action-star"),
+            RuleAction::MoveToLabel => t!("rules-action-move"),
             RuleAction::Trash => t!("rules-action-trash"),
         }
     }
@@ -239,7 +396,8 @@ impl Nimbra {
 
     /// Attachments Center workspace view.
     pub(super) fn attachments_hub_view(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
-        let all = extract_attachments(&self.mails);
+        let cached: Vec<&Mail> = self.cache.values().flat_map(|v| v.iter()).collect();
+        let all = extract_attachments_all(&self.mails, &cached);
         let q = self.workspace.att_query.trim().to_lowercase();
         let kind_filter = self.workspace.att_kind;
         let filtered: Vec<_> = all
@@ -398,6 +556,7 @@ impl Nimbra {
                     .children(filtered.into_iter().take(MAX_ATT_RENDER).enumerate().map(
                         |(idx, att)| {
                             let row = att.row;
+                            let tid = att.thread_id.clone();
                             let size_text = format_size(att.size);
                             div()
                                 .id(("att-item", idx))
@@ -507,7 +666,7 @@ impl Nimbra {
                                         .child(t!("att-hub-open-mail")),
                                 )
                                 .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.open_thread_from_hub(row, cx);
+                                    this.open_thread_from_hub(row, tid.clone(), cx);
                                 }))
                         },
                     ))
@@ -528,7 +687,12 @@ impl Nimbra {
 
     /// Contacts Hub workspace view.
     pub(super) fn contacts_hub_view(&self, t: &Theme, cx: &mut Context<Self>) -> AnyElement {
-        let contacts = extract_contacts(&self.mails);
+        let cached: Vec<&Mail> = self.cache.values().flat_map(|v| v.iter()).collect();
+        let cached_by_id: HashMap<&str, &Mail> = cached
+            .iter()
+            .filter_map(|&m| Some((m.id.as_deref()?, m)))
+            .collect();
+        let contacts = extract_contacts_all(&self.mails, &cached);
         let q = self.workspace.contact_query.trim().to_lowercase();
         let filtered: Vec<_> = contacts
             .iter()
@@ -846,15 +1010,19 @@ impl Nimbra {
                                 c.rows
                                     .into_iter()
                                     .take(MAX_CONTACT_HISTORY_RENDER)
-                                    .filter_map(|row| {
-                                        let m = self.mails.get(row)?;
+                                    .enumerate()
+                                    .filter_map(|(hidx, (row, tid))| {
+                                        let m = match row {
+                                            Some(r) => self.mails.get(r),
+                                            None => cached_by_id.get(tid.as_str()).copied(),
+                                        }?;
                                         let has_att = m.has_attachments == Some(true);
                                         let subject = m.shown_subject().to_string();
                                         let snippet = m.snippet.clone();
                                         let time = m.time.clone();
                                         Some(
                                             div()
-                                                .id(("contact-mail", row))
+                                                .id(("contact-mail", hidx))
                                                 .flex()
                                                 .items_center()
                                                 .gap(dp(10.))
@@ -912,7 +1080,7 @@ impl Nimbra {
                                                         .child(time),
                                                 )
                                                 .on_click(cx.listener(move |this, _, _, cx| {
-                                                    this.open_thread_from_hub(row, cx);
+                                                    this.open_thread_from_hub(row, tid.clone(), cx);
                                                 })),
                                         )
                                     }),
@@ -1098,12 +1266,25 @@ impl Nimbra {
                                     .bg(t.surface)
                                     .border_1()
                                     .border_color(t.border)
-                                    .child(self.rule_match_input.clone()),
+                                    .child(self.rule_sender_input.clone()),
+                            )
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w(dp(0.))
+                                    .px(dp(10.))
+                                    .py(dp(6.))
+                                    .rounded(dp(7.))
+                                    .bg(t.surface)
+                                    .border_1()
+                                    .border_color(t.border)
+                                    .child(self.rule_subject_input.clone()),
                             ),
                     )
                     .child(
                         div()
                             .flex()
+                            .flex_wrap()
                             .items_center()
                             .gap(dp(6.))
                             .children(RuleAction::ALL.into_iter().map(|action| {
@@ -1131,6 +1312,12 @@ impl Nimbra {
                                     .child(Self::rule_action_label(action))
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.workspace.new_rule_action = action;
+                                        if action == RuleAction::MoveToLabel
+                                            && this.workspace.new_rule_label.is_empty()
+                                            && let Some(first) = this.labels.first()
+                                        {
+                                            this.workspace.new_rule_label = first.id.clone();
+                                        }
                                         cx.notify();
                                     }))
                             }))
@@ -1151,7 +1338,52 @@ impl Nimbra {
                                         this.submit_new_rule(cx);
                                     })),
                             ),
-                    ),
+                    )
+                    .when(current_action == RuleAction::MoveToLabel, |d| {
+                        d.child(
+                            div()
+                                .flex()
+                                .flex_wrap()
+                                .items_center()
+                                .gap(dp(6.))
+                                .pt(dp(2.))
+                                .child(
+                                    div()
+                                        .text_size(dp(11.5))
+                                        .text_color(t.text3)
+                                        .child(t!("rules-target-label-hint")),
+                                )
+                                .when(self.labels.is_empty(), |d| {
+                                    d.child(
+                                        div()
+                                            .text_size(dp(11.5))
+                                            .text_color(t.text3)
+                                            .child(t!("rules-no-labels")),
+                                    )
+                                })
+                                .children(self.labels.iter().enumerate().map(|(lidx, lbl)| {
+                                    let active = self.workspace.new_rule_label == lbl.id;
+                                    let lid = lbl.id.clone();
+                                    div()
+                                        .id(("rule-label-pick", lidx))
+                                        .px(dp(8.))
+                                        .py(dp(3.))
+                                        .rounded(dp(6.))
+                                        .cursor_pointer()
+                                        .bg(if active { selected_bg } else { t.surface })
+                                        .border_1()
+                                        .border_color(if active { t.violet } else { t.border })
+                                        .text_size(dp(11.5))
+                                        .text_color(if active { t.violet } else { t.text2 })
+                                        .hover(move |s| s.bg(hover))
+                                        .child(lbl.name.clone())
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            this.workspace.new_rule_label = lid.clone();
+                                            cx.notify();
+                                        }))
+                                })),
+                        )
+                    }),
             )
             // Rules list
             .child(if self.workspace.rules.is_empty() {
@@ -1253,7 +1485,20 @@ impl Nimbra {
                                     .text_size(dp(11.5))
                                     .text_color(t.text2)
                                     .child(icon(rule.action.icon(), 12., t.text3))
-                                    .child(Self::rule_action_label(rule.action)),
+                                    .child(if rule.action == RuleAction::MoveToLabel {
+                                        let label_name = self
+                                            .labels
+                                            .iter()
+                                            .find(|l| l.id == rule.target_label)
+                                            .map(|l| l.name.as_str())
+                                            .unwrap_or(rule.target_label.as_str());
+                                        SharedString::from(format!(
+                                            "{}: {label_name}",
+                                            Self::rule_action_label(rule.action)
+                                        ))
+                                    } else {
+                                        Self::rule_action_label(rule.action)
+                                    }),
                             )
                             .child(
                                 div()
@@ -1329,22 +1574,49 @@ impl Nimbra {
                             .child(self.tpl_body_input.clone()),
                     )
                     .child(
-                        div().flex().justify_end().child(
-                            div()
-                                .id("tpl-add-btn")
-                                .px(dp(12.))
-                                .py(dp(5.))
-                                .rounded(dp(7.))
-                                .bg(t.violet)
-                                .text_size(dp(12.))
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(gpui::white())
-                                .cursor_pointer()
-                                .child(t!("tpl-add-btn"))
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.submit_new_template(cx);
-                                })),
-                        ),
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_end()
+                            .gap(dp(8.))
+                            .child(
+                                div()
+                                    .id("tpl-import-clip")
+                                    .flex()
+                                    .items_center()
+                                    .gap(dp(5.))
+                                    .px(dp(10.))
+                                    .py(dp(5.))
+                                    .rounded(dp(7.))
+                                    .bg(t.surface)
+                                    .border_1()
+                                    .border_color(t.border)
+                                    .text_size(dp(12.))
+                                    .text_color(t.text2)
+                                    .cursor_pointer()
+                                    .hover(move |s| s.bg(hover))
+                                    .child(icon("clipboard-paste", 12.5, t.text3))
+                                    .child(t!("tpl-import-clipboard"))
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.import_template_from_clipboard(cx);
+                                    })),
+                            )
+                            .child(
+                                div()
+                                    .id("tpl-add-btn")
+                                    .px(dp(12.))
+                                    .py(dp(5.))
+                                    .rounded(dp(7.))
+                                    .bg(t.violet)
+                                    .text_size(dp(12.))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(gpui::white())
+                                    .cursor_pointer()
+                                    .child(t!("tpl-add-btn"))
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.submit_new_template(cx);
+                                    })),
+                            ),
                     ),
             )
             // Templates list
@@ -1460,6 +1732,26 @@ impl Nimbra {
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(t.text3)
                             .child(t!("tpl-picker-title")),
+                    )
+                    .child(
+                        div()
+                            .id("compose-tpl-save")
+                            .flex()
+                            .items_center()
+                            .gap(dp(3.))
+                            .px(dp(6.))
+                            .py(dp(2.))
+                            .mr(dp(6.))
+                            .rounded(dp(5.))
+                            .cursor_pointer()
+                            .text_size(dp(11.))
+                            .text_color(t.violet)
+                            .hover(move |s| s.bg(hover))
+                            .child(icon("plus", 11., t.violet))
+                            .child(t!("tpl-save-from-compose"))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.save_composer_as_template(cx);
+                            })),
                     )
                     .child(
                         div()

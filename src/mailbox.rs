@@ -954,6 +954,7 @@ impl Nimbra {
                             screen.drop_rows(view, &mut list);
                         }
                         this.install(list, cx);
+                        this.auto_apply_mail_rules(cx);
                         this.keep_up(cx);
                     }
                     Err(error) if error.is::<mail::HistoryExpired>() => this.fetch_inbox(cx),
@@ -3639,6 +3640,7 @@ impl Nimbra {
             listing.asked.len()
         );
         if done && !quiet && listing.failed == 0 {
+            self.auto_apply_mail_rules(cx);
             self.keep_up(cx);
         }
         !done
