@@ -286,6 +286,10 @@ impl AggregateState {
     pub fn set_mode(&mut self, mode: GroupMode) {
         self.mode = mode;
         self.active_cluster = None;
+        self.save_rules();
+    }
+
+    pub fn save_rules(&self) {
         save_stored(&StoredAggregate {
             mode: self.mode,
             rules: self.rules.clone(),
@@ -531,7 +535,7 @@ fn toggle_vec(vec: &mut Vec<String>, key: String) {
 }
 
 /// Zero-allocation slice view of a mail row's sender email address (trimmed, without `<...>`).
-fn sender_email_slice(mail: &Mail) -> &str {
+pub fn sender_email_slice(mail: &Mail) -> &str {
     let raw = mail.sender_address.trim();
     let candidate = if !raw.is_empty() {
         raw

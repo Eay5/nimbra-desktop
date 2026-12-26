@@ -113,11 +113,14 @@ impl AttachmentKind {
 }
 
 /// One extracted attachment entry for the Attachments Center.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct AttachmentEntry {
     /// Index inside the currently displayed `self.mails`, or `None` when sourced from cache.
     pub row: Option<usize>,
     pub thread_id: String,
+    pub account: Option<String>,
+    /// Underlying downloadable attachment handle (absent for unloaded placeholder rows).
+    pub attachment: Option<nimbra_core::mail::Attachment>,
     pub name: String,
     pub mime: String,
     pub size: u64,
@@ -172,6 +175,7 @@ pub fn extract_attachments_all(active: &[Mail], cached: &[&Mail]) -> Vec<Attachm
         if !thread_id.is_empty() && !seen.insert(thread_id.clone()) {
             continue;
         }
+        let account = mail.account.clone();
         let sender = mail.sender.trim().to_string();
         let subject = mail.shown_subject().to_string();
         let time = mail.time.to_string();
@@ -186,6 +190,8 @@ pub fn extract_attachments_all(active: &[Mail], cached: &[&Mail]) -> Vec<Attachm
                 out.push(AttachmentEntry {
                     row,
                     thread_id: thread_id.clone(),
+                    account: account.clone(),
+                    attachment: Some(att.clone()),
                     name: att.name.clone(),
                     mime: att.mime.clone(),
                     size: att.size,
@@ -202,6 +208,8 @@ pub fn extract_attachments_all(active: &[Mail], cached: &[&Mail]) -> Vec<Attachm
             out.push(AttachmentEntry {
                 row,
                 thread_id,
+                account,
+                attachment: None,
                 name: subject.clone(),
                 mime: String::new(),
                 size: 0,
@@ -448,9 +456,34 @@ struct StoredWorkspace {
     pinned: Vec<String>,
     #[serde(default)]
     recent: Vec<String>,
+    #[serde(default)]
+    vips: Vec<String>,
 }
 
-/// Runtime state for all 6 workspace enhancements.
+/// Portable JSON backup covering custom rules, templates, pins, VIPs, aggregation rules, and todos.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct WorkspaceBackup {
+    #[serde(default = "backup_version")]
+    pub version: u32,
+    #[serde(default)]
+    pub rules: Vec<MailRule>,
+    #[serde(default)]
+    pub templates: Vec<MailTemplate>,
+    #[serde(default)]
+    pub pinned: Vec<String>,
+    #[serde(default)]
+    pub vips: Vec<String>,
+    #[serde(default)]
+    pub aggregate_rules: Vec<crate::aggregate::AggregationRule>,
+    #[serde(default)]
+    pub todos: Vec<crate::todo::TodoItem>,
+}
+
+fn backup_version() -> u32 {
+    1
+}
+
+/// Runtime state for all workspace enhancements.
 #[derive(Default)]
 pub struct WorkspaceState {
     pub hub: ActiveHub,
@@ -458,6 +491,10 @@ pub struct WorkspaceState {
     pub pinned: HashSet<String>,
     /// Most recently opened thread keys (front = newest, capped at `MAX_RECENT`).
     pub recent: Vec<String>,
+    /// Lowercased email addresses starred as VIP contacts.
+    pub vips: HashSet<String>,
+    /// Filter flag inside the Contacts Hub showing only VIP contacts.
+    pub contacts_vip_only: bool,
     /// Quick list filter toggle: `最近查看`.
     pub recent_only: bool,
     /// Quick list filter toggle: `有附件`.
@@ -488,6 +525,7 @@ impl WorkspaceState {
                 state.pinned = stored.pinned.into_iter().collect();
                 state.recent = stored.recent;
                 state.recent.truncate(MAX_RECENT);
+                state.vips = stored.vips.into_iter().map(|s| s.to_lowercase()).collect();
             }
             if let Some(rules) = load_json::<Vec<MailRule>>("mail_rules.json") {
                 state.rules = rules;
@@ -553,6 +591,36 @@ impl WorkspaceState {
         }
         let key = Self::pin_key(account, thread_id);
         self.recent.iter().any(|k| k == &key)
+    }
+
+    /// Zero-allocation fast-path when no VIPs are configured.
+    pub fn is_vip(&self, email: &str) -> bool {
+        if self.vips.is_empty() {
+            return false;
+        }
+        let trimmed = email.trim();
+        if trimmed.is_empty() {
+            return false;
+        }
+        if trimmed.bytes().all(|b| !b.is_ascii_uppercase()) && self.vips.contains(trimmed) {
+            return true;
+        }
+        self.vips.contains(&trimmed.to_lowercase())
+    }
+
+    pub fn toggle_vip(&mut self, email: &str) -> bool {
+        let norm = email.trim().to_lowercase();
+        if norm.is_empty() {
+            return false;
+        }
+        let now_vip = if self.vips.remove(&norm) {
+            false
+        } else {
+            self.vips.insert(norm);
+            true
+        };
+        self.save_workspace();
+        now_vip
     }
 
     pub fn add_rule(
@@ -637,29 +705,32 @@ impl WorkspaceState {
         }
     }
 
-    fn save_workspace(&self) {
+    pub fn save_workspace(&self) {
         if !crate::window_frame::kept() {
             return;
         }
         let mut pinned: Vec<String> = self.pinned.iter().cloned().collect();
         pinned.sort();
+        let mut vips: Vec<String> = self.vips.iter().cloned().collect();
+        vips.sort();
         save_json(
             "workspace_state.json",
             &StoredWorkspace {
                 pinned,
                 recent: self.recent.clone(),
+                vips,
             },
         );
     }
 
-    fn save_rules(&self) {
+    pub fn save_rules(&self) {
         if !crate::window_frame::kept() {
             return;
         }
         save_json("mail_rules.json", &self.rules);
     }
 
-    fn save_templates(&self) {
+    pub fn save_templates(&self) {
         if !crate::window_frame::kept() {
             return;
         }
@@ -866,5 +937,41 @@ mod tests {
         assert_eq!(ws.rules[0].target_label, "FIN");
         assert!(ws.add_template("Greeting", "Hi\\nLine2"));
         assert_eq!(ws.templates[0].body, "Hi\nLine2");
+    }
+
+    #[test]
+    fn vip_toggle_and_backup_roundtrip() {
+        let mut ws = WorkspaceState::default();
+        assert!(!ws.is_vip("boss@company.com"));
+        assert!(ws.toggle_vip("Boss@Company.COM"));
+        assert!(ws.is_vip("boss@company.com"));
+        assert!(ws.is_vip("BOSS@company.com"));
+        assert!(!ws.toggle_vip("boss@company.com"));
+        assert!(!ws.is_vip("boss@company.com"));
+
+        let backup = WorkspaceBackup {
+            version: 1,
+            rules: vec![MailRule {
+                id: "rule-1".into(),
+                name: "Test".into(),
+                enabled: true,
+                sender_or_domain: "@x.com".into(),
+                subject_keyword: String::new(),
+                action: RuleAction::Star,
+                target_label: String::new(),
+            }],
+            templates: default_templates(),
+            pinned: vec!["a1:t1".into()],
+            vips: vec!["boss@company.com".into()],
+            aggregate_rules: Vec::new(),
+            todos: Vec::new(),
+        };
+        let json = serde_json::to_vec(&backup).unwrap();
+        let parsed: WorkspaceBackup = serde_json::from_slice(&json).unwrap();
+        assert_eq!(parsed.version, 1);
+        assert_eq!(parsed.rules.len(), 1);
+        assert_eq!(parsed.templates.len(), 3);
+        assert_eq!(parsed.pinned, vec!["a1:t1"]);
+        assert_eq!(parsed.vips, vec!["boss@company.com"]);
     }
 }

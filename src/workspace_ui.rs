@@ -7,8 +7,8 @@
 
 use super::*;
 use crate::workspace::{
-    ActiveHub, AttachmentKind, RuleAction, RulesTab, extract_attachments_all, extract_contacts_all,
-    format_size,
+    ActiveHub, AttachmentKind, RuleAction, RulesTab, WorkspaceBackup, extract_attachments_all,
+    extract_contacts_all, format_size,
 };
 
 /// Maximum threads modified per manual "run mail rules now" click (protects slow IMAP servers).
@@ -80,6 +80,137 @@ impl Nimbra {
             t!("pin-notice-unpinned")
         });
         cx.notify();
+    }
+
+    /// Opens the Rules Hub pre-filled with the sender of `row`.
+    pub(super) fn quick_create_rule_from_row(&mut self, row: usize, cx: &mut Context<Self>) {
+        let Some(mail) = self.mails.get(row) else {
+            return;
+        };
+        let email = crate::aggregate::sender_email(mail);
+        let display = mail.sender.trim().to_string();
+        let rule_name = if !display.is_empty() && !display.contains('@') {
+            display
+        } else {
+            email.split('@').next().unwrap_or(&email).to_string()
+        };
+        self.rule_name_input
+            .update(cx, |input, cx| input.set(rule_name, usize::MAX, cx));
+        self.rule_sender_input
+            .update(cx, |input, cx| input.set(email, usize::MAX, cx));
+        self.rule_subject_input
+            .update(cx, |input, cx| input.set(String::new(), 0, cx));
+        self.workspace.rules_tab = RulesTab::Rules;
+        self.set_hub(ActiveHub::Rules, cx);
+    }
+
+    /// Exports rules, templates, pins, VIPs, aggregation rules, and todos to a JSON file.
+    pub(super) fn export_workspace_backup(&mut self, cx: &mut Context<Self>) {
+        let mut pinned: Vec<String> = self.workspace.pinned.iter().cloned().collect();
+        pinned.sort();
+        let mut vips: Vec<String> = self.workspace.vips.iter().cloned().collect();
+        vips.sort();
+        let backup = WorkspaceBackup {
+            version: 1,
+            rules: self.workspace.rules.clone(),
+            templates: self.workspace.templates.clone(),
+            pinned,
+            vips,
+            aggregate_rules: self.aggregate.rules.clone(),
+            todos: self.todo.items.clone(),
+        };
+        let Ok(bytes) = serde_json::to_vec_pretty(&backup) else {
+            return;
+        };
+        let dir = crate::folders::downloads()
+            .or_else(|| std::env::var_os("HOME").map(std::path::PathBuf::from))
+            .unwrap_or_default();
+        let asked = cx.prompt_for_new_path(&dir, Some("nimbra-workspace-backup.json"));
+        cx.spawn(async move |this, cx| {
+            let path = match crate::picker::answer(asked.await) {
+                Ok(Some(path)) => path,
+                Ok(None) => return,
+                Err(said) => {
+                    this.update(cx, |this, cx| {
+                        this.notice = Some(said.into());
+                        cx.notify();
+                    })
+                    .ok();
+                    return;
+                }
+            };
+            let written = cx
+                .background_executor()
+                .spawn(async move { std::fs::write(&path, bytes) })
+                .await;
+            this.update(cx, |this, cx| {
+                this.notice = Some(match written {
+                    Ok(()) => t!("backup-export-ok"),
+                    Err(e) => t!("backup-export-err", err = e.to_string()),
+                });
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Imports rules, templates, pins, VIPs, aggregation rules, and todos from a JSON backup.
+    pub(super) fn import_workspace_backup(&mut self, cx: &mut Context<Self>) {
+        let picked = cx.prompt_for_paths(gpui::PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(t!("backup-import-prompt")),
+        });
+        cx.spawn(async move |this, cx| {
+            let paths = match crate::picker::answer(picked.await) {
+                Ok(Some(paths)) => paths,
+                Ok(None) => return,
+                Err(said) => {
+                    this.update(cx, |this, cx| {
+                        this.notice = Some(said.into());
+                        cx.notify();
+                    })
+                    .ok();
+                    return;
+                }
+            };
+            let Some(path) = paths.into_iter().next() else {
+                return;
+            };
+            let parsed = cx
+                .background_executor()
+                .spawn(async move {
+                    let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+                    serde_json::from_slice::<WorkspaceBackup>(&bytes).map_err(|e| e.to_string())
+                })
+                .await;
+            this.update(cx, |this, cx| match parsed {
+                Ok(backup) => {
+                    this.workspace.rules = backup.rules;
+                    this.workspace.templates = backup.templates;
+                    this.workspace.pinned = backup.pinned.into_iter().collect();
+                    this.workspace.vips =
+                        backup.vips.into_iter().map(|s| s.to_lowercase()).collect();
+                    this.aggregate.rules = backup.aggregate_rules;
+                    this.todo.items = backup.todos;
+                    this.workspace.save_workspace();
+                    this.workspace.save_rules();
+                    this.workspace.save_templates();
+                    this.aggregate.save_rules();
+                    this.todo.save();
+                    this.notice = Some(t!("backup-import-ok"));
+                    cx.notify();
+                }
+                Err(e) => {
+                    this.notice = Some(t!("backup-import-err", err = e));
+                    cx.notify();
+                }
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// Submits a new client-side mail rule from the Rules Hub inputs.
@@ -652,6 +783,75 @@ impl Nimbra {
                                         .text_color(t.text3)
                                         .child(att.time),
                                 )
+                                .when_some(att.attachment.clone(), |d, file| {
+                                    let file_dl = file.clone();
+                                    let acct_dl = att.account.clone();
+                                    let acct_open = att.account.clone();
+                                    d.child(
+                                        div()
+                                            .id(("att-dl", idx))
+                                            .flex_none()
+                                            .flex()
+                                            .items_center()
+                                            .justify_center()
+                                            .w(dp(26.))
+                                            .h(dp(26.))
+                                            .rounded(dp(6.))
+                                            .bg(t.surface)
+                                            .border_1()
+                                            .border_color(t.border)
+                                            .cursor_pointer()
+                                            .hover(move |s| s.bg(hover))
+                                            .tooltip(tip(t.dark, t!("att-hub-download"), ""))
+                                            .child(icon("download", 13., t.text2))
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                cx.stop_propagation();
+                                                let acct = acct_dl
+                                                    .as_deref()
+                                                    .unwrap_or(this.account_id.as_str())
+                                                    .to_string();
+                                                this.fetch_attachment(
+                                                    file_dl.clone(),
+                                                    Some(acct.as_str()),
+                                                    crate::reading::Fetch::Show,
+                                                    None,
+                                                    cx,
+                                                );
+                                            })),
+                                    )
+                                    .child(
+                                        div()
+                                            .id(("att-open", idx))
+                                            .flex_none()
+                                            .flex()
+                                            .items_center()
+                                            .justify_center()
+                                            .w(dp(26.))
+                                            .h(dp(26.))
+                                            .rounded(dp(6.))
+                                            .bg(t.surface)
+                                            .border_1()
+                                            .border_color(t.border)
+                                            .cursor_pointer()
+                                            .hover(move |s| s.bg(hover))
+                                            .tooltip(tip(t.dark, t!("att-hub-open-file"), ""))
+                                            .child(icon("external", 13., t.text2))
+                                            .on_click(cx.listener(move |this, _, _, cx| {
+                                                cx.stop_propagation();
+                                                let acct = acct_open
+                                                    .as_deref()
+                                                    .unwrap_or(this.account_id.as_str())
+                                                    .to_string();
+                                                this.fetch_attachment(
+                                                    file.clone(),
+                                                    Some(acct.as_str()),
+                                                    crate::reading::Fetch::Open,
+                                                    None,
+                                                    cx,
+                                                );
+                                            })),
+                                    )
+                                })
                                 .child(
                                     div()
                                         .flex_none()
@@ -694,9 +894,13 @@ impl Nimbra {
             .collect();
         let contacts = extract_contacts_all(&self.mails, &cached);
         let q = self.workspace.contact_query.trim().to_lowercase();
+        let vip_only = self.workspace.contacts_vip_only;
         let filtered: Vec<_> = contacts
             .iter()
             .filter(|c| {
+                if vip_only && !self.workspace.is_vip(&c.email) {
+                    return false;
+                }
                 q.is_empty()
                     || c.display_name.to_lowercase().contains(&q)
                     || c.email.to_lowercase().contains(&q)
@@ -755,6 +959,44 @@ impl Nimbra {
                                     .text_size(dp(11.5))
                                     .text_color(t.text3)
                                     .child(filtered.len().to_string()),
+                            )
+                            .child(div().flex_1())
+                            .child(
+                                div()
+                                    .id("contacts-vip-toggle")
+                                    .flex_none()
+                                    .flex()
+                                    .items_center()
+                                    .gap(dp(3.))
+                                    .px(dp(7.))
+                                    .py(dp(3.))
+                                    .rounded(dp(99.))
+                                    .cursor_pointer()
+                                    .bg(if vip_only {
+                                        t.amber.opacity(0.18)
+                                    } else {
+                                        t.raised
+                                    })
+                                    .border_1()
+                                    .border_color(if vip_only { t.amber } else { t.border })
+                                    .text_size(dp(11.))
+                                    .font_weight(if vip_only {
+                                        FontWeight::SEMIBOLD
+                                    } else {
+                                        FontWeight::NORMAL
+                                    })
+                                    .text_color(if vip_only { t.amber } else { t.text2 })
+                                    .child(icon(
+                                        if vip_only { "star-fill" } else { "star" },
+                                        11.,
+                                        if vip_only { t.amber } else { t.text3 },
+                                    ))
+                                    .child("VIP")
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.workspace.contacts_vip_only =
+                                            !this.workspace.contacts_vip_only;
+                                        cx.notify();
+                                    })),
                             ),
                     )
                     .child(
@@ -842,11 +1084,28 @@ impl Nimbra {
                                                     .min_w(dp(0.))
                                                     .child(
                                                         div()
-                                                            .truncate()
-                                                            .text_size(dp(12.5))
-                                                            .font_weight(FontWeight::MEDIUM)
-                                                            .text_color(t.text)
-                                                            .child(c.display_name),
+                                                            .flex()
+                                                            .items_center()
+                                                            .gap(dp(4.))
+                                                            .min_w(dp(0.))
+                                                            .child(
+                                                                div()
+                                                                    .truncate()
+                                                                    .text_size(dp(12.5))
+                                                                    .font_weight(FontWeight::MEDIUM)
+                                                                    .text_color(t.text)
+                                                                    .child(c.display_name),
+                                                            )
+                                                            .when(
+                                                                self.workspace.is_vip(&c.email),
+                                                                |d| {
+                                                                    d.child(icon(
+                                                                        "star-fill",
+                                                                        11.,
+                                                                        t.amber,
+                                                                    ))
+                                                                },
+                                                            ),
                                                     )
                                                     .child(
                                                         div()
@@ -964,6 +1223,49 @@ impl Nimbra {
                                             )),
                                     ),
                             )
+                            .child({
+                                let vip_email = c.email.clone();
+                                let is_vip = self.workspace.is_vip(&vip_email);
+                                div()
+                                    .id("contact-vip-btn")
+                                    .flex_none()
+                                    .flex()
+                                    .items_center()
+                                    .gap(dp(5.))
+                                    .px(dp(10.))
+                                    .py(dp(7.))
+                                    .rounded(dp(8.))
+                                    .bg(if is_vip {
+                                        t.amber.opacity(0.16)
+                                    } else {
+                                        t.raised
+                                    })
+                                    .border_1()
+                                    .border_color(if is_vip { t.amber } else { t.border })
+                                    .text_size(dp(12.))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(if is_vip { t.amber } else { t.text2 })
+                                    .cursor_pointer()
+                                    .child(icon(
+                                        if is_vip { "star-fill" } else { "star" },
+                                        13.,
+                                        if is_vip { t.amber } else { t.text3 },
+                                    ))
+                                    .child(if is_vip {
+                                        t!("contacts-vip-remove")
+                                    } else {
+                                        t!("contacts-vip-add")
+                                    })
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        let now = this.workspace.toggle_vip(&vip_email);
+                                        this.notice = Some(if now {
+                                            t!("contacts-vip-added")
+                                        } else {
+                                            t!("contacts-vip-removed")
+                                        });
+                                        cx.notify();
+                                    }))
+                            })
                             .child(
                                 div()
                                     .id("contact-compose-btn")
@@ -1177,6 +1479,50 @@ impl Nimbra {
                         RulesTab::Templates,
                     ))
                     .child(div().flex_1())
+                    .child(
+                        div()
+                            .id("workspace-backup-export")
+                            .flex()
+                            .items_center()
+                            .gap(dp(4.))
+                            .px(dp(9.))
+                            .py(dp(5.))
+                            .rounded(dp(7.))
+                            .bg(t.raised)
+                            .border_1()
+                            .border_color(t.border)
+                            .text_size(dp(11.5))
+                            .text_color(t.text2)
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(hover))
+                            .child(icon("download", 12., t.text3))
+                            .child(t!("backup-export-btn"))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.export_workspace_backup(cx);
+                            })),
+                    )
+                    .child(
+                        div()
+                            .id("workspace-backup-import")
+                            .flex()
+                            .items_center()
+                            .gap(dp(4.))
+                            .px(dp(9.))
+                            .py(dp(5.))
+                            .rounded(dp(7.))
+                            .bg(t.raised)
+                            .border_1()
+                            .border_color(t.border)
+                            .text_size(dp(11.5))
+                            .text_color(t.text2)
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(hover))
+                            .child(icon("folder-input", 12., t.text3))
+                            .child(t!("backup-import-btn"))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.import_workspace_backup(cx);
+                            })),
+                    )
                     .when(tab == RulesTab::Rules, |d| {
                         d.child(
                             div()

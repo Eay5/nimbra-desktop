@@ -100,6 +100,8 @@ pub(super) enum RowAction {
     AggregateSender,
     /// Saves a quick aggregation rule folding all emails from this sender's domain.
     AggregateDomain,
+    /// Opens Rules Hub pre-filled with this email's sender address.
+    QuickRule,
     /// Adds this email's subject to today's Todo list.
     AddTodo,
     /// Pins (`true`) or unpins (`false`) this thread to the top of the list.
@@ -128,6 +130,7 @@ impl RowAction {
             RowAction::Find(related) => (related_icon(related), t!("actions-menu-find-subject")),
             RowAction::AggregateSender => ("layers", t!("list-aggregate-this-sender")),
             RowAction::AggregateDomain => ("layers", t!("list-aggregate-this-domain")),
+            RowAction::QuickRule => ("zap", t!("rules-quick-create-from-mail")),
             RowAction::AddTodo => ("calendar", t!("todo-add-from-mail")),
             RowAction::TogglePin(true) => ("map-pin", t!("pin-action-pin")),
             RowAction::TogglePin(false) => ("map-pin", t!("pin-action-unpin")),
@@ -156,6 +159,7 @@ impl RowAction {
             | RowAction::CopyLink
             | RowAction::AggregateSender
             | RowAction::AggregateDomain
+            | RowAction::QuickRule
             | RowAction::AddTodo
             | RowAction::TogglePin(_) => return SharedString::default(),
         };
@@ -3163,6 +3167,7 @@ impl Nimbra {
                     if !many {
                         actions.push(RowAction::AggregateSender);
                         actions.push(RowAction::AggregateDomain);
+                        actions.push(RowAction::QuickRule);
                         actions.push(RowAction::AddTodo);
                     }
                 }
@@ -4640,6 +4645,7 @@ impl Nimbra {
             | RowAction::Find(_)
             | RowAction::AggregateSender
             | RowAction::AggregateDomain
+            | RowAction::QuickRule
             | RowAction::AddTodo
             | RowAction::TogglePin(_)
             | RowAction::MoveTo
@@ -4687,6 +4693,7 @@ impl Nimbra {
             RowAction::Find(related) => self.find_related(row, related, cx),
             RowAction::AggregateSender => self.quick_aggregate_sender(row, cx),
             RowAction::AggregateDomain => self.quick_aggregate_domain(row, cx),
+            RowAction::QuickRule => self.quick_create_rule_from_row(row, cx),
             RowAction::AddTodo => self.add_mail_to_todo(row, cx),
             RowAction::TogglePin(_) => self.toggle_pin_row(row, cx),
             RowAction::Note(_) => self.edit_note(row, cx),

@@ -1444,6 +1444,27 @@ impl Nimbra {
                                 },
                                 |d| d.child(icon("map-pin", 12., t.violet)),
                             )
+                            // VIP sender indicator.
+                            .when(
+                                !self.workspace.vips.is_empty()
+                                    && self
+                                        .workspace
+                                        .is_vip(crate::aggregate::sender_email_slice(m)),
+                                |d| {
+                                    d.child(
+                                        div()
+                                            .flex_none()
+                                            .px(dp(4.))
+                                            .py(dp(0.5))
+                                            .rounded(dp(4.))
+                                            .bg(t.amber.opacity(0.18))
+                                            .text_size(dp(9.5))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(t.amber)
+                                            .child("VIP"),
+                                    )
+                                },
+                            )
                             // Filled, like the reader's star. Centred as is: its middle sits
                             // level with the name's letters.
                             .when(m.starred, |d| d.child(icon("star-fill", 13., t.amber)))
