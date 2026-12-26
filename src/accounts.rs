@@ -1988,6 +1988,20 @@ impl Nimbra {
         }
     }
 
+    /// Colours account `id` `color`; None gives back the automatic one.
+    pub(super) fn set_account_color(
+        &mut self,
+        id: &str,
+        color: Option<&str>,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(account) = self.settings.accounts.iter_mut().find(|a| a.id == id) {
+            account.set_color(color);
+            self.save_settings(cx);
+            cx.notify();
+        }
+    }
+
     /// Settings › Accounts › Make default.
     pub(super) fn set_default_account(&mut self, id: String, cx: &mut Context<Self>) {
         if !self.settings.on_accounts().any(|a| a.id == id) {
@@ -2258,20 +2272,23 @@ impl Nimbra {
 
     /// `account`'s mail goes from what the other accounts' views, Undo, Actions, the search
     /// and the message windows hold, and from the list on screen.
-    fn forget_mail_of(&mut self, account: &str, cx: &mut Context<Self>) {
+    pub(super) fn forget_mail_of(&mut self, account: &str, cx: &mut Context<Self>) {
         let others = |mail: &Mail| mail.account.as_deref() != Some(account);
         for kept in self.cache.values_mut() {
             kept.retain(others);
         }
+        // On disk still: turned on again, its store gives them back (`Job::left_behind`).
+        self.let_go_locals(account);
         self.pending.forget_account(account);
         self.pruned.retain(|(_, of), _| of != account);
         let message = self.undo_message.take_if(|((_, of), _)| of == account);
+        let discard = self.undo_discard.take_if(|(_, of)| of == account);
         let unscheduled = self.undo_unscheduled.take_if(|(of, _)| of == account);
         let in_place = self.undo_in_place.take_if(|threads| {
             threads.retain(|thread| thread.account != account);
             threads.is_empty()
         });
-        if message.is_some() || unscheduled.is_some() || in_place.is_some() {
+        if message.is_some() || discard.is_some() || unscheduled.is_some() || in_place.is_some() {
             self.close_undo(cx);
         }
         self.jobs.forget_account(account);

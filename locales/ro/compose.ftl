@@ -54,6 +54,8 @@ compose-paste-file-failed = Un fișier copiat nu a putut fi citit.
 compose-status-sending = Se trimite…
 compose-status-saving = Se salvează…
 compose-status-saved = Salvat în Ciorne
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Salvat local
 compose-status-sample = Mod demonstrativ: nu se trimite nimic.
 compose-status-drop = Plasați fișierele aici pentru a le atașa.
 compose-discard-draft = Renunță la ciornă

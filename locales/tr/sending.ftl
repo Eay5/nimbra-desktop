@@ -70,3 +70,5 @@ sending-a-message = Bir ileti
 sending-quoted-subject = “{ $subject }”
 sending-quit-writing = { $what }, Nimbra kapandığında yazılıyordu.
 sending-quit-unscheduled = { $what }, Nimbra kapanmadan önce planlanmadı.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Yerel olarak kaydedildi; sunucu yanıt verince Taslaklar'a gider.

@@ -54,6 +54,8 @@ compose-paste-file-failed = Kopyalanan bir dosya okunamadı.
 compose-status-sending = Gönderiliyor…
 compose-status-saving = Kaydediliyor…
 compose-status-saved = Taslaklara kaydedildi
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Yerel olarak kaydedildi
 compose-status-sample = Örnek mod: hiçbir şey gönderilmez.
 compose-status-drop = Eklemek için dosyaları buraya bırakın.
 compose-discard-draft = Taslağı sil

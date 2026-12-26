@@ -54,6 +54,8 @@ compose-paste-file-failed = Δεν ήταν δυνατή η ανάγνωση ε�
 compose-status-sending = Αποστολή…
 compose-status-saving = Αποθήκευση…
 compose-status-saved = Αποθηκεύτηκε στα Πρόχειρα
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Αποθηκεύτηκε τοπικά
 compose-status-sample = Λειτουργία δείγματος: δεν στέλνεται τίποτα.
 compose-status-drop = Αφήστε αρχεία εδώ για να τα επισυνάψετε.
 compose-discard-draft = Απόρριψη πρόχειρου

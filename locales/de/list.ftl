@@ -35,6 +35,8 @@ list-trash = Papierkorb
 list-select = Auswählen
 list-deselect = Abwählen
 list-saving-to-drafts = Wird in Entwürfen gespeichert
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Lokal gespeichert, wartet auf Synchronisierung
 list-scheduled-to-send = Zum Senden geplant
 list-remind-if-no-reply = Erinnern, wenn nach 3 Tagen keine Antwort kam
 

@@ -75,3 +75,5 @@ sending-a-message = Лист
 sending-quoted-subject = «{ $subject }»
 sending-quit-writing = { $what } не було дописано, коли Nimbra закрилася.
 sending-quit-unscheduled = { $what } не було заплановано до закриття Nimbra.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Його збережено локально, і він потрапить у «Чернетки», щойно сервер відповість.

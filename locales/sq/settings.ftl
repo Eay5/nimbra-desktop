@@ -190,8 +190,9 @@ settings-tray-detail =
         [macos] Hapni Nimbra-n, kontrolloni postën ose dilni prej saj nga ikona në shiritin e menyve.
        *[other] Kur mbyllni dritaren, Nimbra vazhdon të punojë në zonën e njoftimeve, kontrollon postën dhe ju njofton. Dilni prej saj nga menyja e ikonës.
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = Desktopi juaj nuk ka zonë njoftimesh ku të mbetet Nimbra, ndaj mbyllja e dritares e mbyll Nimbra-n.
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = Mbaje Nimbra-n në punë në sfond
+settings-tray-none-detail = Kur mbyllni dritaren, Nimbra vazhdon të punojë, kontrollon postën dhe ju njofton. Hapeni sërish Nimbra-n për ta rikthyer dritaren, ose shtypni { -mod }Q në të për të dalë.
 settings-auto-update = Përditëso automatikisht
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -249,6 +250,16 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Të personalizuara
+settings-theme-json = Tema si JSON
+settings-theme-json-detail = Kopjo këto ngjyra për t’i ndarë, ose ngjit një temë që ka ndarë dikush
+settings-theme-json-copied = U kopjua. Ngjite kudo për ta ndarë.
+settings-theme-json-pasted = Tema e ngjitur është tani te ngjyrat e tua të personalizuara
+settings-theme-json-pasted-name = “{ $name }” është tani te ngjyrat e tua të personalizuara
+settings-theme-json-none = Nuk ka asnjë temë në clipboard. Kopjo JSON-in e saj, pastaj ngjite këtu.
+settings-theme-json-bad-color = { $field } është “{ $value }”, jo një ngjyrë si #6e5cf6
+settings-community-themes = Tema nga komuniteti
+settings-community-themes-detail = Një galeri në shfletuesin tënd: kopjo një temë atje, pastaj ngjite këtu
+settings-community-themes-open = Shfleto
 settings-custom-start = Fillo nga
 settings-custom-start-detail = Kopjon ngjyrat e çelura dhe të errëta të një grupi, për t’i ndryshuar më pas
 settings-custom-start-pick = Zgjidh…
@@ -308,7 +319,7 @@ settings-two-line-preview-detail = Nën subjekt, fillimi i mesazhit zë dy rresh
 settings-unread-stand-out = Bëji të dallohen mesazhet e palexuara
 settings-unread-stand-out-detail = Mesazhet e palexuara me shkronja të trasha, të lexuarat më të qeta.
 settings-account-colors = Ngjyrat e llogarive
-settings-account-colors-detail = Në një listë me disa llogari, si Të gjitha kutitë hyrëse, një shirit i hollë në të majtë të çdo mesazhi tregon ngjyrën e llogarisë së tij.
+settings-account-colors-detail = Në një listë me disa llogari, si Të gjitha kutitë hyrëse, një shirit i hollë në të majtë të çdo mesazhi tregon ngjyrën e llogarisë së tij. Një unazë me të njëjtën ngjyrë rrethon foton e llogarisë në shiritin anësor: klikoni me të djathtën mbi llogarinë për t’ia ndryshuar ngjyrën.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Dielli dhe hëna
@@ -743,7 +754,7 @@ settings-account-edit = Ndrysho llogarinë
 settings-account-nickname = Emri
 settings-account-nickname-detail = Shfaqet në shiritin anësor në vend të adresës. Nuk dërgohet kurrë.
 settings-account-color = Ngjyra
-settings-account-color-detail = Ngjyros përzgjedhjen në shiritin anësor sa kohë shfaqet kjo llogari.
+settings-account-color-detail = Ngjyros përzgjedhjen në shiritin anësor sa kohë shfaqet kjo llogari. Shënon edhe mesazhet e saj kur Ngjyrat e llogarive është aktiv, te Pamja.
 settings-account-avatar-color = Ngjyra e avatarit
 settings-account-avatar-color-detail = Pas inicialeve tuaja kudo ku nuk ka foto, edhe në postën tuaj.
 settings-inbox-categories = Kategoritë e kutisë hyrëse
@@ -756,6 +767,7 @@ settings-important-only-important = Vetëm Të rëndësishme.
 settings-mailbox-behaviors = Sjellja e kutive
 settings-mailbox-behavior = Sjellja e kutisë
 settings-mailbox-archive = Arkivi
+settings-mailbox-archive-detail = Këtu shkon posta që shënohet si e kryer. Në shiritin anësor shfaqet si Kryer, jo te Dosjet.
 settings-mailbox-trash = Koshi
 settings-mailbox-spam = Spam
 settings-mailbox-sent = Të dërguarat

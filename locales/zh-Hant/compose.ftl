@@ -54,6 +54,8 @@ compose-paste-file-failed = 無法讀取拷貝的檔案。
 compose-status-sending = 正在寄出…
 compose-status-saving = 正在儲存…
 compose-status-saved = 已儲存至草稿
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = 已儲存在本機
 compose-status-sample = 範例模式：不會寄出任何郵件。
 compose-status-drop = 將檔案拖放到此處以附加。
 compose-discard-draft = 捨棄草稿

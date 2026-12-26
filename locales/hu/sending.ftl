@@ -70,3 +70,5 @@ sending-a-message = Egy üzenet
 sending-quoted-subject = „{ $subject }”
 sending-quit-writing = A Nimbra kilépett, miközben ez íródott: { $what }.
 sending-quit-unscheduled = A Nimbra kilépett, mielőtt ez ütemezve lett volna: { $what }.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Helyben mentve, és a Piszkozatokba kerül, amint a szerver válaszol.

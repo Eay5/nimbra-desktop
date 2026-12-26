@@ -54,6 +54,8 @@ compose-paste-file-failed = En kopieret fil kunne ikke læses.
 compose-status-sending = Sender…
 compose-status-saving = Gemmer…
 compose-status-saved = Gemt i Kladder
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Gemt lokalt
 compose-status-sample = Eksempeltilstand: intet sendes.
 compose-status-drop = Slip filer her for at vedhæfte dem.
 compose-discard-draft = Kassér kladde

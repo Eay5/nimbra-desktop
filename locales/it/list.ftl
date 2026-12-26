@@ -35,6 +35,8 @@ list-trash = Cestino
 list-select = Seleziona
 list-deselect = Deseleziona
 list-saving-to-drafts = Salvataggio in Bozze
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Salvato in locale, in attesa di sincronizzazione
 list-scheduled-to-send = Invio programmato
 list-remind-if-no-reply = Ricordamelo se nessuno risponde in 3 giorni
 

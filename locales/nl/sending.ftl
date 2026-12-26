@@ -70,3 +70,5 @@ sending-a-message = Een bericht
 sending-quoted-subject = “{ $subject }”
 sending-quit-writing = { $what } werd geschreven toen Nimbra stopte.
 sending-quit-unscheduled = { $what } was nog niet gepland toen Nimbra stopte.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Het is lokaal bewaard en gaat naar Concepten zodra de server antwoordt.

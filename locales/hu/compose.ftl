@@ -54,6 +54,8 @@ compose-paste-file-failed = Egy másolt fájlt nem sikerült beolvasni.
 compose-status-sending = Küldés…
 compose-status-saving = Mentés…
 compose-status-saved = Mentve a Piszkozatokba
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Helyben mentve
 compose-status-sample = Mintamód: semmi sem lesz elküldve.
 compose-status-drop = Húzza ide a fájlokat a csatoláshoz.
 compose-discard-draft = Piszkozat elvetése

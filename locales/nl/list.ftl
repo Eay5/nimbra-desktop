@@ -35,6 +35,8 @@ list-trash = Prullenmand
 list-select = Selecteer
 list-deselect = Deselecteer
 list-saving-to-drafts = Bewaren in Concepten
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Lokaal bewaard, wacht op synchronisatie
 list-scheduled-to-send = Gepland om te versturen
 list-remind-if-no-reply = Herinner me bij geen antwoord binnen 3 dagen
 

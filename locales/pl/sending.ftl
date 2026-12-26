@@ -74,3 +74,5 @@ sending-a-message = Wiadomość
 sending-quoted-subject = Wiadomość „{ $subject }”
 sending-quit-writing = { $what } była w trakcie pisania, gdy Nimbra została zamknięta.
 sending-quit-unscheduled = { $what } nie została zaplanowana przed zamknięciem Nimbry.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Jest zapisana lokalnie i trafi do wersji roboczych, gdy serwer odpowie.

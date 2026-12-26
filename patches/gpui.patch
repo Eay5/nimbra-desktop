@@ -6405,10 +6405,10 @@ index 17d89dfcf9384fa5c9766ab9f4b1bc1dadb5fe0c..d7101c61a8bfa59701b242bea600c0f9
  
 diff --git a/third_party/gpui/gpui_platform_macos/src/window/a11y_hosts.rs b/third_party/gpui/gpui_platform_macos/src/window/a11y_hosts.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..51509677e2d67358bbf5734f4c149e3c5afca79b
+index 0000000000000000000000000000000000000000..a4018f7d0f0d49705edcaeea47fdc2c4c14cfd93
 --- /dev/null
 +++ b/third_party/gpui/gpui_platform_macos/src/window/a11y_hosts.rs
-@@ -0,0 +1,304 @@
+@@ -0,0 +1,308 @@
 +//! Native views inside the window's accessibility tree.
 +//!
 +//! AccessKit's `Adapter` builds `GPUIView`'s `accessibilityChildren` from GPUI's
@@ -6697,9 +6697,13 @@ index 0000000000000000000000000000000000000000..51509677e2d67358bbf5734f4c149e3c
 +            return None;
 +        }
 +        let prefix = NSString::from_str(NATIVE_VIEW_ID_PREFIX);
++        let gpui_view = view;
 +        let mut current: *const AnyObject = responder;
 +        while let Some(view) = current.as_ref() {
-+            if ptr::eq(view, content_view) {
++            // The GPUI view is no hosted view. macOS asks for the focus as a window
++            // drag starts, and reading the GPUI view's identifier then keeps the
++            // window from snapping to the screen's edges (macOS 27).
++            if ptr::eq(view, content_view) || ptr::eq(view, gpui_view) {
 +                return None;
 +            }
 +            let id: *mut NSString = msg_send![view, accessibilityIdentifier];

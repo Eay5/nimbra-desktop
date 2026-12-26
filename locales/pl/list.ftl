@@ -39,6 +39,8 @@ list-trash = Kosz
 list-select = Zaznacz
 list-deselect = Odznacz
 list-saving-to-drafts = Zapisywanie w wersjach roboczych
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Zapisano lokalnie, czeka na synchronizację
 list-scheduled-to-send = Zaplanowano wysłanie
 list-remind-if-no-reply = Przypomnij, jeśli brak odpowiedzi w 3 dni
 

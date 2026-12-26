@@ -39,6 +39,8 @@ list-trash = Lixo
 list-select = Selecionar
 list-deselect = Desmarcar
 list-saving-to-drafts = A guardar em Rascunhos
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Guardado localmente, a aguardar sincronização
 list-scheduled-to-send = Envio agendado
 list-remind-if-no-reply = Lembrar se não houver resposta em 3 dias
 

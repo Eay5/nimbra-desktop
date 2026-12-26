@@ -175,8 +175,9 @@ settings-tray-detail =
         [macos] A menüsorban lévő ikonjáról megnyithatja a Nimbrát, ellenőrizheti a leveleket, vagy kiléphet belőle.
        *[other] Az ablak bezárása után a Nimbra tovább fut az értesítési területen, ellenőrzi a leveleket és értesíti Önt. Kilépni az ikon menüjéből lehet.
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = Az asztali környezetnek nincs értesítési területe, ahol a Nimbra maradhatna, ezért az ablak bezárásakor a Nimbra kilép.
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = A Nimbra futtatása a háttérben
+settings-tray-none-detail = Az ablak bezárása után a Nimbra tovább fut, ellenőrzi a leveleket és értesíti Önt. Az ablak visszahozásához nyissa meg újra a Nimbrát, a kilépéshez pedig nyomja meg benne a { -mod }Q billentyűket.
 settings-auto-update = Automatikus frissítés
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -234,6 +235,16 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Egyéni
+settings-theme-json = Téma JSON-ként
+settings-theme-json-detail = Másold ki ezeket a színeket a megosztáshoz, vagy illessz be egy megosztott témát
+settings-theme-json-copied = Kimásolva. Illeszd be bárhová a megosztáshoz.
+settings-theme-json-pasted = A beillesztett téma mostantól az egyéni színeid között van
+settings-theme-json-pasted-name = „{ $name }” mostantól az egyéni színeid között van
+settings-theme-json-none = Nincs téma a vágólapon. Másold ki a JSON-ját, majd illeszd be ide.
+settings-theme-json-bad-color = { $field } értéke „{ $value }”, ez nem olyan szín, mint #6e5cf6
+settings-community-themes = Közösségi témák
+settings-community-themes-detail = Galéria a böngésződben: másolj ki ott egy témát, majd illeszd be ide
+settings-community-themes-open = Böngészés
 settings-custom-start = Kiindulás
 settings-custom-start-detail = Átmásolja egy készlet világos és sötét színeit, hogy onnan módosítsa őket
 settings-custom-start-pick = Válasszon…
@@ -293,7 +304,7 @@ settings-two-line-preview-detail = A tárgy alatt az e-mail eleje két sort fogl
 settings-unread-stand-out = Olvasatlan levelek kiemelése
 settings-unread-stand-out-detail = Olvasatlan levelek félkövéren, olvasottak visszafogottabban.
 settings-account-colors = Fiókszínek
-settings-account-colors-detail = Több fiók listájában, például az Összes bejövőben, minden levél bal oldalán egy keskeny sáv mutatja a fiókja színét.
+settings-account-colors-detail = Több fiók listájában, például az Összes bejövőben, minden levél bal oldalán egy keskeny sáv mutatja a fiókja színét. A fiók képét az oldalsávon ugyanilyen színű gyűrű veszi körül: a szín módosításához kattintson ott jobb gombbal a fiókra.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Nap és hold
@@ -728,7 +739,7 @@ settings-account-edit = Fiók szerkesztése
 settings-account-nickname = Név
 settings-account-nickname-detail = A címe helyett ez látszik az oldalsávon. Soha nem kerül elküldésre.
 settings-account-color = Szín
-settings-account-color-detail = Ezzel a színnel jelöli a kijelölést az oldalsávon, amíg ez a fiók látható.
+settings-account-color-detail = Ezzel a színnel jelöli a kijelölést az oldalsávon, amíg ez a fiók látható. A fiók leveleit is jelöli, ha a megjelenés beállításai között a Fiókszínek be van kapcsolva.
 settings-account-avatar-color = Avatar színe
 settings-account-avatar-color-detail = A monogramod mögött mindenhol, ahol nincs fénykép, a saját leveleiden is.
 settings-inbox-categories = Beérkezett kategóriák
@@ -741,6 +752,7 @@ settings-important-only-important = Csak Fontos.
 settings-mailbox-behaviors = Postafiók viselkedése
 settings-mailbox-behavior = Postafiók viselkedése
 settings-mailbox-archive = Archívum
+settings-mailbox-archive-detail = Ide kerülnek a késznek jelölt levelek. Az oldalsávon Kész néven látszik, nem a Mappák alatt.
 settings-mailbox-trash = Kuka
 settings-mailbox-spam = Spam
 settings-mailbox-sent = Elküldött

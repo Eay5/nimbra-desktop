@@ -54,6 +54,8 @@ compose-paste-file-failed = Eine kopierte Datei konnte nicht gelesen werden.
 compose-status-sending = Wird gesendet …
 compose-status-saving = Wird gespeichert …
 compose-status-saved = In Entwürfen gespeichert
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Lokal gespeichert
 compose-status-sample = Beispielmodus: Es wird nichts gesendet.
 compose-status-drop = Dateien hier ablegen, um sie anzuhängen.
 compose-discard-draft = Entwurf verwerfen

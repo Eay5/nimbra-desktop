@@ -232,6 +232,7 @@ actions-menu-appearance = Ulkoasu
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Keskustelun toiminnot
 actions-menu-mailbox-a11y = Postilaatikon toiminnot
+actions-menu-account-a11y = Tilin toiminnot
 actions-menu-label-a11y = Tunnisteen toiminnot
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Edellinen kuukausi

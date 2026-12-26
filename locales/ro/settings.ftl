@@ -195,8 +195,9 @@ settings-tray-detail =
         [macos] Deschideți Nimbra, verificați mesajele noi sau ieșiți din pictograma sa din bara de meniuri.
        *[other] La închiderea ferestrei, Nimbra rămâne pornită în zona de notificare, verifică mesajele noi și vă anunță. Ieșiți din meniul pictogramei.
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = Desktopul nu are o zonă de notificare în care să rămână Nimbra, așa că închiderea ferestrei închide Nimbra.
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = Păstrează Nimbra pornită în fundal
+settings-tray-none-detail = La închiderea ferestrei, Nimbra rămâne pornită, verifică mesajele noi și vă anunță. Deschideți din nou Nimbra pentru a readuce fereastra sau apăsați { -mod }Q în ea pentru a ieși.
 settings-auto-update = Actualizează automat
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -254,6 +255,16 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Personalizat
+settings-theme-json = Temă ca JSON
+settings-theme-json-detail = Copiază aceste culori ca să le partajezi sau lipește o temă partajată de cineva
+settings-theme-json-copied = Copiat. Lipește oriunde pentru a partaja.
+settings-theme-json-pasted = Tema lipită este acum în culorile tale personalizate
+settings-theme-json-pasted-name = „{ $name }” este acum în culorile tale personalizate
+settings-theme-json-none = Nu există nicio temă în clipboard. Copiază JSON-ul ei, apoi lipește-l aici.
+settings-theme-json-bad-color = { $field } este „{ $value }”, nu o culoare precum #6e5cf6
+settings-community-themes = Teme din comunitate
+settings-community-themes-detail = O galerie în browserul tău: copiază o temă de acolo, apoi lipește-o aici
+settings-community-themes-open = Răsfoiește
 settings-custom-start = Pornește de la
 settings-custom-start-detail = Copiază culorile deschise și închise ale unui set, ca să le schimbi de acolo
 settings-custom-start-pick = Alege…
@@ -313,7 +324,7 @@ settings-two-line-preview-detail = Sub subiect, începutul e-mailului ocupă dou
 settings-unread-stand-out = Evidențiază e-mailurile necitite
 settings-unread-stand-out-detail = E-mailurile necitite îngroșate, cele citite mai discrete.
 settings-account-colors = Culorile conturilor
-settings-account-colors-detail = Într-o listă cu mai multe conturi, precum Toate inboxurile, o bară subțire în stânga fiecărui e-mail arată culoarea contului său.
+settings-account-colors-detail = Într-o listă cu mai multe conturi, precum Toate inboxurile, o bară subțire în stânga fiecărui e-mail arată culoarea contului său. Un inel de aceeași culoare înconjoară fotografia contului în bara laterală: faceți clic dreapta pe cont pentru a-i schimba culoarea.
 settings-inbox-zero = Inbox zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Soare și lună
@@ -758,7 +769,7 @@ settings-account-edit = Editați contul
 settings-account-nickname = Nume
 settings-account-nickname-detail = Apare în bara laterală în locul adresei. Nu este trimis niciodată.
 settings-account-color = Culoare
-settings-account-color-detail = Colorează selecția din bara laterală cât timp este afișat acest cont.
+settings-account-color-detail = Colorează selecția din bara laterală cât timp este afișat acest cont. Marchează și e-mailurile lui când Culorile conturilor este activat, în setările de aspect.
 settings-account-avatar-color = Culoarea avatarului
 settings-account-avatar-color-detail = În spatele inițialelor tale oriunde nu există o fotografie, inclusiv în e-mailurile tale.
 settings-inbox-categories = Categoriile căsuței de intrare
@@ -771,6 +782,7 @@ settings-important-only-important = Doar Importante.
 settings-mailbox-behaviors = Comportamentul căsuțelor
 settings-mailbox-behavior = Comportamentul căsuței
 settings-mailbox-archive = Arhivă
+settings-mailbox-archive-detail = Aici ajung e-mailurile marcate ca finalizate. În bara laterală apare ca Finalizate, nu la Dosare.
 settings-mailbox-trash = Coș de gunoi
 settings-mailbox-spam = Spam
 settings-mailbox-sent = Trimise

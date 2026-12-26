@@ -70,3 +70,5 @@ sending-a-message = Një mesazh
 sending-quoted-subject = “{ $subject }”
 sending-quit-writing = { $what } po shkruhej kur Nimbra u mbyll.
 sending-quit-unscheduled = { $what } nuk u planifikua para se Nimbra të mbyllej.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Është ruajtur lokalisht dhe shkon te Skicat sapo serveri të përgjigjet.

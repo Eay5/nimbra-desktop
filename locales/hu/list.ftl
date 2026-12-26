@@ -35,6 +35,8 @@ list-trash = Kuka
 list-select = Kijelölés
 list-deselect = Kijelölés megszüntetése
 list-saving-to-drafts = Mentés a Piszkozatokba
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Helyben mentve, szinkronizálásra vár
 list-scheduled-to-send = Küldésre ütemezve
 list-remind-if-no-reply = Emlékeztessen, ha 3 napig nincs válasz
 

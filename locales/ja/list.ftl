@@ -33,6 +33,8 @@ list-trash = ゴミ箱
 list-select = 選択
 list-deselect = 選択を解除
 list-saving-to-drafts = 下書きに保存中
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = ローカルに保存済み、同期待ち
 list-scheduled-to-send = 送信予定
 list-remind-if-no-reply = 3日以内に返信がなければリマインド
 

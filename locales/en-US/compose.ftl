@@ -81,6 +81,8 @@ compose-paste-file-failed = A copied file couldn’t be read.
 compose-status-sending = Sending…
 compose-status-saving = Saving…
 compose-status-saved = Saved to Drafts
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Saved locally
 compose-status-sample = Sample mode: nothing is sent.
 compose-status-drop = Drop files here to attach them.
 compose-discard-draft = Discard draft

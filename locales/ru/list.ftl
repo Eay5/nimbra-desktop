@@ -39,6 +39,8 @@ list-trash = Корзина
 list-select = Выбрать
 list-deselect = Снять выбор
 list-saving-to-drafts = Сохранение в черновики
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Сохранено локально, ожидает синхронизации
 list-scheduled-to-send = Запланировано к отправке
 list-remind-if-no-reply = Напомнить, если нет ответа 3 дня
 

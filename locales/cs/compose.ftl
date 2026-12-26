@@ -54,6 +54,8 @@ compose-paste-file-failed = Zkopírovaný soubor se nepodařilo přečíst.
 compose-status-sending = Odesílání…
 compose-status-saving = Ukládání…
 compose-status-saved = Uloženo do konceptů
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Uloženo místně
 compose-status-sample = Ukázkový režim: nic se neodešle.
 compose-status-drop = Přetáhni sem soubory a přilož je.
 compose-discard-draft = Zahodit koncept

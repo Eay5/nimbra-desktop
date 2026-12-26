@@ -35,6 +35,8 @@ mod settings_backup;
 mod settings_openpgp;
 #[path = "settings_smime.rs"]
 mod settings_smime;
+#[path = "settings_theme_json.rs"]
+mod settings_theme_json;
 // Settings › Diagnostics: the report as a page (`super::diagnostics`).
 #[path = "settings_diagnostics.rs"]
 mod settings_diagnostics;
@@ -486,6 +488,8 @@ pub(super) struct SettingsWindow {
     copied: Option<&'static str>,
     /// Backup: what Export or Import did last, or why it could not.
     backup_note: Option<SharedString>,
+    /// Appearance › Colors › Theme as JSON: what Copy or Paste did last.
+    theme_note: Option<settings_theme_json::ThemeNote>,
     /// Why the folder picker of "Save attachments to" did not open (`picker::answer`).
     save_to_note: Option<SharedString>,
     #[cfg(target_os = "macos")]
@@ -963,6 +967,7 @@ impl SettingsWindow {
             diagnostics_note: None,
             copied: None,
             backup_note: None,
+            theme_note: None,
             save_to_note: None,
             #[cfg(target_os = "macos")]
             guide: Default::default(),
@@ -2902,7 +2907,9 @@ impl SettingsWindow {
         };
         let named = if name.is_empty() { beside } else { name };
         if natural + label > self.room {
-            return self.choice_tree(t, id, named, disabled, options, None, selected, cx, pick);
+            return self.choice_tree(
+                t, id, named, "", disabled, options, None, selected, cx, pick,
+            );
         }
         let (name, detail) = choice_words(id, named);
         let pill = div()
@@ -3014,18 +3021,20 @@ impl SettingsWindow {
         cx: &mut Context<Self>,
         pick: impl Fn(&mut Self, usize, &mut Context<Self>) + Clone + 'static,
     ) -> AnyElement {
-        self.choice_tree(t, id, "", false, options, None, selected, cx, pick)
+        self.choice_tree(t, id, "", "", false, options, None, selected, cx, pick)
     }
 
     /// `choice_list` with the options laid out as a tree of folders (`tree`, one per
     /// option), each parent folding the folders inside it, as Move to's. `beside` is the
-    /// row's title, which names it for a screen reader ("" for its setting's).
+    /// row's title, which names it for a screen reader ("" for its setting's), and `detail`
+    /// the explanation shown under it, its description ("" for its setting's).
     #[allow(clippy::too_many_arguments)]
     fn choice_tree(
         &self,
         t: &Theme,
         id: &'static str,
         beside: &str,
+        detail: &str,
         disabled: bool,
         options: &[&str],
         tree: Option<Vec<OptionTree>>,
@@ -3042,7 +3051,12 @@ impl SettingsWindow {
         let labels: Vec<String> = options.iter().map(|o| o.to_string()).collect();
         let current = labels.get(selected).cloned().unwrap_or_default();
         let place = anchor.clone();
-        let (name, detail) = choice_words(id, beside);
+        let (name, own) = choice_words(id, beside);
+        let detail = if detail.is_empty() || !speaking() {
+            own
+        } else {
+            detail.to_string().into()
+        };
         let expanded = self.sig_picker.is_some() && self.list_from == Some(id);
         div()
             .id(id)
@@ -3229,24 +3243,35 @@ impl SettingsWindow {
         // Nimbra in the tray (the menu bar on a Mac): its own preference (`tray`), saved at
         // once, and the icon comes or goes with it.
         let kept = crate::tray::kept_in_tray();
-        let tray_detail = if crate::tray::available() {
-            t!("settings-tray-detail")
-        } else {
-            t!("settings-tray-none")
-        };
         let tray = setting!(
             General,
             "tray",
             "settings-tray",
             "settings-tray-detail",
-            keywords = ["menu bar", "background"]
+            keywords = ["menu bar", "background"],
+            available = |_| crate::tray::available()
         );
+        // Its words where the desktop has no tray (Linux).
+        let no_tray = setting!(
+            General,
+            "no-tray",
+            "settings-tray-none",
+            "settings-tray-none-detail",
+            keywords = ["tray"],
+            available = |_| !crate::tray::available()
+        );
+        let tray = if crate::tray::available() {
+            tray
+        } else {
+            no_tray
+        };
+        let (tray_label, tray_detail) = (tray.label(), tray.detail());
         let tray_row = row(
             t,
-            &tray.label(),
+            &tray_label,
             &tray_detail,
             switch(t, tray.id, kept)
-                .spoken(tray.label(), tray_detail.clone())
+                .spoken(tray_label.clone(), tray_detail.clone())
                 .stop(self.stops.get(tray.id, cx).round(10.5), t)
                 .on_click(cx.listener(move |_, _, _, cx| {
                     crate::tray::set_kept_in_tray(!kept);
@@ -5116,14 +5141,19 @@ impl SettingsWindow {
                     )
                     .label(),
                 ),
-                std::iter::once(colors_tiles)
-                    .chain(
-                        (colors == Colors::Custom)
-                            .then(|| self.custom_editor(t, cx))
-                            .into_iter()
-                            .flatten(),
-                    )
-                    .collect(),
+                [
+                    colors_tiles,
+                    self.community_themes_row(t, cx),
+                    self.theme_json_row(t, cx),
+                ]
+                .into_iter()
+                .chain(
+                    (colors == Colors::Custom)
+                        .then(|| self.custom_editor(t, cx))
+                        .into_iter()
+                        .flatten(),
+                )
+                .collect(),
             ),
             group(
                 t,
@@ -6679,6 +6709,7 @@ impl SettingsWindow {
                 t,
                 alias_signature_id(i),
                 &alias.address,
+                "",
                 false,
                 &options,
                 None,
@@ -7133,13 +7164,9 @@ impl SettingsWindow {
                 {
                     let id = account.id.clone();
                     move |this, color, cx| {
-                        let id = id.clone();
-                        this.set(cx, move |n| {
-                            if let Some(entry) = n.settings.accounts.iter_mut().find(|a| a.id == id)
-                            {
-                                entry.set_color(color);
-                            }
-                        });
+                        this.owner
+                            .update(cx, |n, cx| n.set_account_color(&id, color, cx));
+                        cx.notify();
                     }
                 },
             ),
@@ -7440,7 +7467,7 @@ impl SettingsWindow {
                         Accounts,
                         "mailbox-archive",
                         "settings-mailbox-archive",
-                        keywords = ["mailbox", "folder", "label"],
+                        keywords = ["mailbox", "folder", "label", "done"],
                         target_id = edit_account_target,
                         available = has_account
                     ),
@@ -7533,6 +7560,10 @@ impl SettingsWindow {
                     t!("settings-mailbox-emptied").to_string()
                 } else if gmail {
                     t!("settings-mailbox-gmail-detail").to_string()
+                } else if role == Role::Archive && account.kind() != AccountKind::Jmap {
+                    // The folder doing this job leaves the Folders list for Done (over JMAP,
+                    // Done is more than that folder).
+                    t!("settings-mailbox-archive-detail").to_string()
                 } else {
                     String::new()
                 };
@@ -7547,6 +7578,7 @@ impl SettingsWindow {
                         t,
                         id,
                         &label,
+                        &detail,
                         false,
                         &options,
                         Some(tree),
@@ -11359,6 +11391,8 @@ impl SettingsWindow {
                                     .items_center()
                                     .justify_center()
                                     .size(dp(20.))
+                                    // As far from the field's right edge as from its top.
+                                    .mr(dp(-3.))
                                     .rounded(dp(5.))
                                     .cursor_pointer()
                                     .hover({

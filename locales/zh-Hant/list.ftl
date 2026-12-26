@@ -33,6 +33,8 @@ list-trash = 垃圾桶
 list-select = 選取
 list-deselect = 取消選取
 list-saving-to-drafts = 正在儲存至草稿
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = 已儲存在本機，等待同步
 list-scheduled-to-send = 已排程寄出
 list-remind-if-no-reply = 3 天內沒有回覆時提醒我
 

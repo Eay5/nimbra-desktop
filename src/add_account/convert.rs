@@ -413,6 +413,7 @@ impl Nimbra {
             || self.parked.iter().any(|(_, composer)| {
                 composer.account.as_deref().unwrap_or(&self.account_id) == account
             })
+            || self.local_drafts.iter().any(|d| d.job.account == account)
             || self.closed_drafts.iter().any(|(_, composer)| {
                 composer.account.as_deref().unwrap_or(&self.account_id) == account
                     && composer.dirty()

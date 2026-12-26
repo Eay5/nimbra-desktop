@@ -72,3 +72,5 @@ sending-a-message = Un mesaj
 sending-quoted-subject = „{ $subject }”
 sending-quit-writing = { $what } era în curs de scriere când Nimbra s-a închis.
 sending-quit-unscheduled = { $what } nu fusese programat când Nimbra s-a închis.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Este salvat local și ajunge în Ciorne imediat ce serverul răspunde.

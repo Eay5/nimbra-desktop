@@ -2142,7 +2142,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
   // it, as in the message.
   sig.addEventListener('focus', () => post({ t: 'focus', s: session }));
   const appKey = (event) => {
-    for (const key of ['send', 'later', 'save', 'attach', 'discard', 'full', 'ai']) {
+    for (const key of ['send', 'later', 'save', 'attach', 'cc', 'discard', 'full', 'ai']) {
       if (is(event, key)) { event.preventDefault(); post({ t: 'key', k: key }); return true; }
     }
     if (event.key === 'Escape') { event.preventDefault(); post({ t: 'key', k: 'esc' }); return true; }
@@ -2308,6 +2308,7 @@ a[data-nimbra-dim] { color: var(--link, var(--accent)) !important; }
     else if (is(event, 'later')) { event.preventDefault(); post({ t: 'key', k: 'later' }); }
     else if (is(event, 'save')) { event.preventDefault(); post({ t: 'key', k: 'save' }); }
     else if (is(event, 'attach')) { event.preventDefault(); post({ t: 'key', k: 'attach' }); }
+    else if (is(event, 'cc')) { event.preventDefault(); post({ t: 'key', k: 'cc' }); }
     else if (is(event, 'discard')) { event.preventDefault(); post({ t: 'key', k: 'discard' }); }
     else if (is(event, 'full')) { event.preventDefault(); post({ t: 'key', k: 'full' }); }
     else if (is(event, 'ai')) { event.preventDefault(); post({ t: 'key', k: 'ai' }); }

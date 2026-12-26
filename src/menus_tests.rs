@@ -1492,6 +1492,120 @@ fn on_an_imap_account_with_tags_label_lists_its_tags_and_move_to_its_folders() {
     assert!(targets.contains(&MoveTarget::Label("f576f726b".into())));
 }
 
+#[test]
+fn label_ticks_what_the_threads_have_and_a_pick_puts_on_or_takes_off_staying_open() {
+    let fake = Fake::new("me@example.com");
+    fake.labels.lock().unwrap().extend([
+        mail::Label::new("L1", "Clients"),
+        mail::Label::new("L2", "Family"),
+    ]);
+    fake.add(Fake::thread("t0", &["INBOX", "L1", "L2"], 2_000));
+    fake.add(Fake::thread("t1", &["INBOX", "L1"], 1_000));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let ticks = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
+        nimbra.read_with(cx, |n, _| n.label_ticks())
+    };
+    pick(&nimbra, cx, &[0, 1]);
+    let menu = toolbar(&nimbra, cx, Menu::Labels);
+    assert_eq!(ticks(&nimbra, cx), [Tick::All, Tick::Some]);
+    // Family, on one of them: Return puts it on the other too, and the menu stays.
+    keys(menu, cx, "down down enter");
+    assert!(menu_open(&nimbra, cx));
+    assert_eq!(asked_of(&fake, "t1"), ["relabel +[\"L2\"] -[]"]);
+    assert_eq!(ticks(&nimbra, cx), [Tick::All, Tick::All]);
+    // Clients, on both: Space (nothing searched) takes it off both.
+    keys(menu, cx, "up space");
+    assert!(menu_open(&nimbra, cx));
+    assert_eq!(ticks(&nimbra, cx), [Tick::None, Tick::All]);
+    for id in ["t0", "t1"] {
+        assert_eq!(asked_of(&fake, id).last().unwrap(), "relabel +[] -[\"L1\"]");
+    }
+    // Esc closes it.
+    keys(menu, cx, "escape");
+    assert!(!menu_open(&nimbra, cx));
+}
+
+#[test]
+fn a_label_ticked_and_unticked_leaves_its_count_its_mailbox_and_the_server_as_they_were() {
+    let fake = Fake::new("me@example.com");
+    fake.labels
+        .lock()
+        .unwrap()
+        .push(mail::Label::new("L1", "Clients"));
+    fake.add(Fake::thread("t0", &["INBOX"], 1_000));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    let state = |nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext| {
+        nimbra.update(cx, |n, _| {
+            let mut listed = Vec::new();
+            n.pending.apply(
+                View::Label(0),
+                &n.account_id,
+                &mut listed,
+                false,
+                |_| false,
+                |_| n.account_id.clone(),
+                |_| true,
+            );
+            (n.counts.get("L1").map_or(0, |c| c.0), listed.len())
+        })
+    };
+    assert_eq!(state(&nimbra, cx), (0, 0));
+    toolbar(&nimbra, cx, Menu::Labels);
+    // On and off, over and over, before the server has answered any of them.
+    nimbra.update(cx, |n, cx| {
+        n.counts.insert("L1".into(), (0, 0));
+        // Unread again: opening it at launch marked it read.
+        n.mails[0].unread = true;
+        for _ in 0..4 {
+            assert_eq!(n.tick_label(0, cx), Some(vec![Tick::All]));
+            assert_eq!(n.counts["L1"].0, 1);
+            assert_eq!(n.tick_label(0, cx), Some(vec![Tick::None]));
+            assert_eq!(n.counts["L1"].0, 0);
+        }
+    });
+    assert_eq!(state(&nimbra, cx), (0, 0));
+    cx.run_until_parked();
+    assert_eq!(
+        asked_of(&fake, "t0"),
+        ["relabel +[\"L1\"] -[]", "relabel +[] -[\"L1\"]"].repeat(4)
+    );
+    assert_eq!(fake.labels_of("t0"), ["INBOX"]);
+}
+
+#[test]
+fn label_opens_the_labels_that_hold_a_ticked_one() {
+    let fake = Fake::new("me@example.com");
+    fake.labels.lock().unwrap().extend([
+        mail::Label::new("L1", "Plans"),
+        mail::Label::new("L2", "Plans/2025"),
+        mail::Label::new("L3", "Trips"),
+        mail::Label::new("L4", "Trips/Rome"),
+    ]);
+    fake.add(Fake::thread("t0", &["INBOX", "L2"], 1_000));
+    let mut app = gpui::TestAppContext::single();
+    let (_one, _, nimbra, cx) = launched_with(&mut app, std::slice::from_ref(&fake));
+    toolbar(&nimbra, cx, Menu::Labels);
+    let open = nimbra.read_with(cx, |n, cx| {
+        let (popup, _, _) = n.menu_inline.as_ref().expect("drawn in the window");
+        let picker = popup.read(cx).picker.as_ref().expect("a picker");
+        let named = |item: &usize| n.menu_labels[*item].name.clone();
+        let mut open: Vec<String> = picker.open.iter().map(named).collect();
+        open.sort();
+        open
+    });
+    // Plans holds the ticked 2025; Trips holds nothing ticked and stays folded.
+    assert_eq!(open, ["Plans"]);
+}
+
+#[test]
+fn a_tick_is_all_of_them_and_a_dash_only_some() {
+    assert_eq!(Tick::of(0, 3), Tick::None);
+    assert_eq!(Tick::of(2, 3), Tick::Some);
+    assert_eq!(Tick::of(3, 3), Tick::All);
+}
+
 /// Types `name` in the open label sheet and presses Return.
 fn create_in_sheet(nimbra: &Entity<Nimbra>, cx: &mut VisualTestContext, name: &str) {
     let input = nimbra

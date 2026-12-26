@@ -72,6 +72,7 @@ modules, brought in by name in `src/main.rs`. Changes to how mail is fetched, ke
 **The Mac app** (`src/`, GPUI):
 
 - `src/theme.rs`: colours for dark and light, fonts, gradients
+- `src/theme_json.rs`: a theme as JSON, copied and pasted in Settings › Appearance
 - `src/usage.rs`: the anonymous usage count
 - `src/update.rs`: the app's own updates (the feed, the download and its checks)
 - `src/checking.rs`, `src/arrival.rs`, `src/quitting.rs`: checks for mail, Inbox Zero at launch, and what quitting has to finish

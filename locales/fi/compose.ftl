@@ -54,6 +54,8 @@ compose-paste-file-failed = Kopioitua tiedostoa ei voitu lukea.
 compose-status-sending = Lähetetään…
 compose-status-saving = Tallennetaan…
 compose-status-saved = Tallennettu luonnoksiin
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Tallennettu paikallisesti
 compose-status-sample = Esittelytila: mitään ei lähetetä.
 compose-status-drop = Pudota tiedostot tähän liittääksesi ne.
 compose-discard-draft = Hylkää luonnos

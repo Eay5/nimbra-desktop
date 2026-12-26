@@ -203,8 +203,9 @@ settings-tray-detail =
         [macos] Відкривайте Nimbra, перевіряйте пошту або виходьте з неї через значок на смузі меню.
        *[other] Після закриття вікна Nimbra працює далі в області сповіщень, перевіряє пошту й надсилає сповіщення. Вийти з неї можна через меню значка.
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = На вашому робочому столі немає області сповіщень, де могла б залишитися Nimbra, тому після закриття вікна Nimbra закривається.
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = Залишати Nimbra працювати у фоні
+settings-tray-none-detail = Після закриття вікна Nimbra працює далі, перевіряє пошту й надсилає сповіщення. Щоб повернути вікно, відкрийте Nimbra знову, а щоб вийти з неї, натисніть у ньому { -mod }Q.
 settings-auto-update = Оновлювати автоматично
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -262,6 +263,16 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Власні
+settings-theme-json = Тема в JSON
+settings-theme-json-detail = Скопіюйте ці кольори, щоб поділитися ними, або вставте тему, якою хтось поділився
+settings-theme-json-copied = Скопійовано. Вставте будь-де, щоб поділитися.
+settings-theme-json-pasted = Вставлена тема тепер у ваших власних кольорах
+settings-theme-json-pasted-name = «{ $name }» тепер у ваших власних кольорах
+settings-theme-json-none = У буфері обміну немає теми. Скопіюйте її JSON і вставте сюди.
+settings-theme-json-bad-color = { $field }: «{ $value }» не є кольором на зразок #6e5cf6
+settings-community-themes = Теми спільноти
+settings-community-themes-detail = Галерея у вашому браузері: скопіюйте там тему та вставте її сюди
+settings-community-themes-open = Огляд
 settings-custom-start = Почати з
 settings-custom-start-detail = Копіює світлі й темні кольори набору, щоб змінити їх далі
 settings-custom-start-pick = Вибрати…
@@ -321,7 +332,7 @@ settings-two-line-preview-detail = Під темою початок листа �
 settings-unread-stand-out = Виділяти непрочитані листи
 settings-unread-stand-out-detail = Непрочитані листи жирним, прочитані приглушено.
 settings-account-colors = Кольори облікових записів
-settings-account-colors-detail = У списку кількох облікових записів, як-от «Усі вхідні», вузька смуга ліворуч від кожного листа показує колір його облікового запису.
+settings-account-colors-detail = У списку кількох облікових записів, як-от «Усі вхідні», вузька смуга ліворуч від кожного листа показує колір його облікового запису. Кільце того самого кольору оточує фото облікового запису на бічній панелі: щоб змінити колір, клацніть обліковий запис правою кнопкою миші.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Сонце й місяць
@@ -780,7 +791,7 @@ settings-account-edit = Змінити обліковий запис
 settings-account-nickname = Назва
 settings-account-nickname-detail = Показується на бічній панелі замість адреси. Ніколи не надсилається.
 settings-account-color = Колір
-settings-account-color-detail = Забарвлює виділення на бічній панелі, поки показано цей обліковий запис.
+settings-account-color-detail = Забарвлює виділення на бічній панелі, поки показано цей обліковий запис. Також позначає його листи, коли в налаштуваннях оформлення ввімкнено «Кольори облікових записів».
 settings-account-avatar-color = Колір аватара
 settings-account-avatar-color-detail = Фон ваших ініціалів усюди, де немає фото, і у ваших листах теж.
 settings-inbox-categories = Категорії вхідних
@@ -793,6 +804,7 @@ settings-important-only-important = Лише Важливі.
 settings-mailbox-behaviors = Поведінка скриньок
 settings-mailbox-behavior = Поведінка скриньки
 settings-mailbox-archive = Архів
+settings-mailbox-archive-detail = Сюди потрапляють листи, позначені як готові. На бічній панелі ця папка показана як «Готові», а не в розділі «Папки».
 settings-mailbox-trash = Кошик
 settings-mailbox-spam = Спам
 settings-mailbox-sent = Надіслані

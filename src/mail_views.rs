@@ -22,8 +22,9 @@ pub struct Look {
     /// Remote images allowed.
     pub images: bool,
     pub dark: bool,
-    /// Light emails given a dark page (`dark_mail.js`).
-    pub darkened: bool,
+    /// Light emails given a dark page (`dark_mail.js`), and its colour (`Theme::dark_surface`):
+    /// the page is painted with it as it loads, so other colours chosen load it again.
+    pub darkened: Option<[u8; 3]>,
 }
 
 /// Where a conversation was scrolled to at the last frame and when that changed, to tell
@@ -123,7 +124,7 @@ impl Wanted<'_> {
         Look {
             images: (look.images && !self.ahead) || self.images,
             dark: look.dark && !self.light,
-            darkened: look.darkened && !self.light,
+            darkened: look.darkened.filter(|_| !self.light),
         }
     }
 
@@ -219,7 +220,8 @@ pub struct Kept {
     zoom: f32,
     images: bool,
     dark: bool,
-    darkened: bool,
+    /// The dark page's colour (`Look::darkened`).
+    surface: Option<[u8; 3]>,
     /// PNG at the screen's pixels, in base64.
     png: String,
 }
@@ -258,7 +260,7 @@ impl Kept {
             look: Look {
                 images: self.images,
                 dark: self.dark,
-                darkened: self.darkened,
+                darkened: self.surface,
             },
             image: Arc::new(RenderImage::new([image::Frame::new(pixels)])),
             shown,
@@ -1020,7 +1022,7 @@ impl MailViews {
                 // Another page: its picture is of the old one.
                 slot.loaded.set(false);
                 slot.drop_snapshot();
-                slot.view.set_dark(look.dark, look.darkened);
+                slot.view.set_dark(look.dark, look.darkened.is_some());
                 let parts = crate::quoted::split(html);
                 slot.has_history.set(!history && parts.is_some());
                 let page = parts.map(|(own, old)| if history { old } else { own });
@@ -1087,7 +1089,7 @@ impl MailViews {
         let look = Look {
             images: false,
             dark: false,
-            darkened: false,
+            darkened: None,
         };
         self.sync(Vec::new(), look, "", self.zoom, false, None, window);
         if self.resting.is_none() && !self.slots.is_empty() {
@@ -1549,7 +1551,7 @@ impl MailViews {
                         zoom,
                         images: look.images,
                         dark: look.dark,
-                        darkened: look.darkened,
+                        surface: look.darkened,
                         png: base64::engine::general_purpose::STANDARD.encode(&png),
                     });
                     crate::memory::settle();
@@ -1890,7 +1892,7 @@ mod tests {
             zoom: 1.,
             images: true,
             dark: false,
-            darkened: false,
+            surface: None,
             png: base64::engine::general_purpose::STANDARD.encode(&png),
         };
         let kept: Kept = serde_json::from_slice(&serde_json::to_vec(&kept).unwrap()).unwrap();
@@ -1912,7 +1914,7 @@ mod tests {
             zoom: 1.,
             images: false,
             dark: false,
-            darkened: false,
+            surface: None,
             png: "bm90IGEgcGljdHVyZQ==".into(),
         };
         assert!(kept.read().is_none());
@@ -2025,7 +2027,7 @@ mod tests {
         let thread = Look {
             images: true,
             dark: false,
-            darkened: false,
+            darkened: None,
         };
         let want = |ahead, images| Wanted {
             key: "k".into(),
@@ -2056,7 +2058,7 @@ mod tests {
         let with = Look {
             images: true,
             dark: false,
-            darkened: false,
+            darkened: None,
         };
         let without = Look {
             images: false,
@@ -2088,6 +2090,20 @@ mod tests {
             ..without
         };
         assert!(!want(false, true).does(Some(with), dark));
+        // Darkened in the colours chosen before: painted again in the new ones, unless it is
+        // shown as in the light theme.
+        let darkened = |surface| Look {
+            darkened: Some(surface),
+            ..dark
+        };
+        let (was, now) = (darkened([14, 14, 20]), darkened([40, 42, 54]));
+        assert!(want(true, false).does(Some(was), was));
+        assert!(!want(true, false).does(Some(was), now));
+        let light = Wanted {
+            light: true,
+            ..want(true, false)
+        };
+        assert!(light.does(Some(light.look(was)), light.look(now)));
         assert!(!want(false, true).does(None, without));
     }
 

@@ -54,6 +54,8 @@ compose-paste-file-failed = No se pudo leer un archivo copiado.
 compose-status-sending = Enviando…
 compose-status-saving = Guardando…
 compose-status-saved = Guardado en Borradores
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Guardado localmente
 compose-status-sample = Modo de muestra: no se envía nada.
 compose-status-drop = Suelta archivos aquí para adjuntarlos.
 compose-discard-draft = Descartar borrador

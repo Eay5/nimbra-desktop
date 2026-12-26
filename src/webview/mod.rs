@@ -328,20 +328,24 @@ fn visible_part(full: Bounds, clip: Bounds, left: f32) -> Bounds {
 }
 
 /// What every page this view shows has in its head, after the mail's defaults: the page
-/// never scrolls by itself (only `scroll_to` moves it), and `mark` when it is darkened.
+/// never scrolls by itself (only `scroll_to` moves it), and when it is darkened `mark` and
+/// the dark surface of the colours chosen, as the view may have been made in other ones.
 #[cfg(any(target_os = "windows", target_os = "linux", test))]
 fn head(mark: &str, darkened: bool) -> String {
     let mut head = String::from("<style>html{overflow-y:hidden!important}</style>");
     if darkened {
-        head.push_str(&format!("<meta name=\"nimbra-darken\" content=\"{mark}\">"));
+        let [r, g, b] = crate::theme::Theme::dark_surface();
+        head.push_str(&format!(
+            "<meta name=\"nimbra-darken\" content=\"{mark} {r} {g} {b}\">"
+        ));
     }
     head
 }
 
-/// `dark_mail.js`, made to darken only a page with `mark`.
+/// `dark_mail.js`, made to darken only a page with `mark`, in the colour beside it (`head`).
 #[cfg(any(target_os = "windows", target_os = "linux", test))]
 fn dark_script(mark: &str) -> String {
-    dark_mail().replacen(
+    DARK_MAIL.replacen(
         "const ONLY_WITH = null;",
         &format!("const ONLY_WITH = '{mark}';"),
         1,
@@ -349,12 +353,12 @@ fn dark_script(mark: &str) -> String {
 }
 
 /// `dark_mail.js` with the dark surface of the colours chosen.
-#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux", test))]
+#[cfg(target_os = "macos")]
 fn dark_mail() -> String {
     let [r, g, b] = crate::theme::Theme::dark_surface();
     DARK_MAIL.replacen(
-        "const SURFACE = [14, 14, 20];",
-        &format!("const SURFACE = [{r}, {g}, {b}];"),
+        "let SURFACE = [14, 14, 20];",
+        &format!("let SURFACE = [{r}, {g}, {b}];"),
         1,
     )
 }
@@ -749,10 +753,7 @@ mod tests {
         }
         assert!(!DARK_MAIL.contains('\0'));
         // The page it paints is the surface around it, in the colours chosen (`dark_mail`).
-        assert_eq!(
-            DARK_MAIL.matches("const SURFACE = [14, 14, 20];").count(),
-            1
-        );
+        assert_eq!(DARK_MAIL.matches("let SURFACE = [14, 14, 20];").count(), 1);
     }
 
     #[test]
@@ -962,7 +963,7 @@ mod tests {
         assert!(!script.contains("const ONLY_WITH = null;"));
         assert_eq!(mark().len(), 32);
         assert_ne!(mark(), mark());
-        assert!(head("abc123", true).contains("content=\"abc123\""));
+        assert!(head("abc123", true).contains("content=\"abc123 "));
         assert!(!head("abc123", false).contains("abc123"));
     }
 }

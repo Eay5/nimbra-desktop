@@ -187,8 +187,9 @@ settings-tray-detail =
         [macos] Abre Nimbra, comprueba el correo o sal desde su icono en la barra de menús.
        *[other] Al cerrar la ventana, Nimbra sigue funcionando en el área de notificación, comprobando el correo y avisándote. Para salir, usa el menú de su icono.
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = Tu escritorio no tiene área de notificación donde dejar Nimbra, así que cerrar la ventana cierra Nimbra.
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = Mantener Nimbra en segundo plano
+settings-tray-none-detail = Al cerrar la ventana, Nimbra sigue funcionando, comprobando el correo y avisándote. Abre Nimbra de nuevo para recuperar la ventana, o pulsa { -mod }Q en ella para salir.
 settings-auto-update = Actualizar automáticamente
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -246,6 +247,16 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Personalizado
+settings-theme-json = Tema en JSON
+settings-theme-json-detail = Copia estos colores para compartirlos o pega un tema que te hayan compartido
+settings-theme-json-copied = Copiado. Pégalo donde quieras para compartirlo.
+settings-theme-json-pasted = El tema pegado es ahora tus colores personalizados
+settings-theme-json-pasted-name = «{ $name }» es ahora tus colores personalizados
+settings-theme-json-none = No hay ningún tema en el portapapeles. Copia su JSON y pégalo aquí.
+settings-theme-json-bad-color = { $field } es «{ $value }», no un color como #6e5cf6
+settings-community-themes = Temas de la comunidad
+settings-community-themes-detail = Una galería en tu navegador: copia allí un tema y pégalo aquí
+settings-community-themes-open = Explorar
 settings-custom-start = Partir de
 settings-custom-start-detail = Copia los colores claros y oscuros de un conjunto para cambiarlos desde ahí
 settings-custom-start-pick = Elegir…
@@ -305,7 +316,7 @@ settings-two-line-preview-detail = Bajo el asunto, el inicio del correo ocupa do
 settings-unread-stand-out = Destacar el correo no leído
 settings-unread-stand-out-detail = Correo no leído en negrita, el leído más discreto.
 settings-account-colors = Colores de las cuentas
-settings-account-colors-detail = En una lista de varias cuentas, como Todas las bandejas, una barra fina a la izquierda de cada correo muestra el color de su cuenta.
+settings-account-colors-detail = En una lista de varias cuentas, como Todas las bandejas, una barra fina a la izquierda de cada correo muestra el color de su cuenta. Un anillo del mismo color rodea la foto de la cuenta en la barra lateral: haz clic derecho en la cuenta para cambiar su color.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Sol y luna
@@ -740,7 +751,7 @@ settings-account-edit = Editar cuenta
 settings-account-nickname = Nombre
 settings-account-nickname-detail = Se muestra en la barra lateral en lugar de la dirección. Nunca se envía.
 settings-account-color = Color
-settings-account-color-detail = Tiñe lo seleccionado en la barra lateral mientras se muestra esta cuenta.
+settings-account-color-detail = Tiñe lo seleccionado en la barra lateral mientras se muestra esta cuenta. También marca sus correos cuando Colores de las cuentas está activado, en Apariencia.
 settings-account-avatar-color = Color del avatar
 settings-account-avatar-color-detail = Detrás de tus iniciales donde no haya foto, también en tu correo.
 settings-inbox-categories = Categorías de la bandeja de entrada
@@ -753,6 +764,7 @@ settings-important-only-important = Solo Importantes.
 settings-mailbox-behaviors = Comportamiento de los buzones
 settings-mailbox-behavior = Comportamiento del buzón
 settings-mailbox-archive = Archivo
+settings-mailbox-archive-detail = Aquí va el correo que marcas como hecho. En la barra lateral aparece como Hechos, no en Carpetas.
 settings-mailbox-trash = Papelera
 settings-mailbox-spam = Spam
 settings-mailbox-sent = Enviados

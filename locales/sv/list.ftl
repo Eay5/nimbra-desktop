@@ -35,6 +35,8 @@ list-trash = Papperskorg
 list-select = Markera
 list-deselect = Avmarkera
 list-saving-to-drafts = Sparar i Utkast
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Sparat lokalt, väntar på synkronisering
 list-scheduled-to-send = Schemalagt att skickas
 list-remind-if-no-reply = Påminn mig om inget svar inom 3 dagar
 

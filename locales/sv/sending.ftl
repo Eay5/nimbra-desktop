@@ -70,3 +70,5 @@ sending-a-message = Ett meddelande
 sending-quoted-subject = ”{ $subject }”
 sending-quit-writing = { $what } höll på att skrivas när Nimbra avslutades.
 sending-quit-unscheduled = { $what } hann inte schemaläggas innan Nimbra avslutades.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Det är sparat lokalt och hamnar i Utkast så snart servern svarar.

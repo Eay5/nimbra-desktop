@@ -54,6 +54,8 @@ compose-paste-file-failed = Não foi possível ler um ficheiro copiado.
 compose-status-sending = A enviar…
 compose-status-saving = A guardar…
 compose-status-saved = Guardado em Rascunhos
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Guardado localmente
 compose-status-sample = Modo de exemplo: nada é enviado.
 compose-status-drop = Largue ficheiros aqui para os anexar.
 compose-discard-draft = Descartar rascunho

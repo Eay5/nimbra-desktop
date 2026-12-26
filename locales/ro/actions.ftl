@@ -236,6 +236,7 @@ actions-menu-appearance = Aspect
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Acțiuni pentru conversație
 actions-menu-mailbox-a11y = Acțiuni pentru căsuță
+actions-menu-account-a11y = Acțiuni pentru cont
 actions-menu-label-a11y = Acțiuni pentru etichetă
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Luna anterioară

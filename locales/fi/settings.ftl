@@ -187,8 +187,9 @@ settings-tray-detail =
         [macos] Avaa Nimbra, tarkista uudet viestit tai lopeta se valikkorivin kuvakkeesta.
        *[other] Kun suljet ikkunan, Nimbra jää käyntiin ilmaisinalueelle, tarkistaa uudet viestit ja ilmoittaa sinulle. Lopeta kuvakkeen valikosta.
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = Työpöydälläsi ei ole ilmaisinaluetta, jolle Nimbra voisi jäädä, joten ikkunan sulkeminen lopettaa Nimbran.
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = Pidä Nimbra käynnissä taustalla
+settings-tray-none-detail = Kun suljet ikkunan, Nimbra jää käyntiin, tarkistaa uudet viestit ja ilmoittaa sinulle. Tuo ikkuna takaisin avaamalla Nimbra uudelleen tai lopeta painamalla ikkunassa { -mod }Q.
 settings-auto-update = Päivitä automaattisesti
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -246,6 +247,16 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Oma
+settings-theme-json = Teema JSON-muodossa
+settings-theme-json-detail = Kopioi nämä värit jakaaksesi ne tai liitä jonkun jakama teema
+settings-theme-json-copied = Kopioitu. Jaa se liittämällä se minne tahansa.
+settings-theme-json-pasted = Liitetty teema on nyt omina väreinäsi
+settings-theme-json-pasted-name = ”{ $name }” on nyt omina väreinäsi
+settings-theme-json-none = Leikepöydällä ei ole teemaa. Kopioi sen JSON ja liitä se tähän.
+settings-theme-json-bad-color = { $field } on ”{ $value }”, ei väri kuten #6e5cf6
+settings-community-themes = Yhteisön teemat
+settings-community-themes-detail = Galleria selaimessasi: kopioi teema siellä ja liitä se tähän
+settings-community-themes-open = Selaa
 settings-custom-start = Aloita pohjasta
 settings-custom-start-detail = Kopioi sarjan vaaleat ja tummat värit muokattaviksi
 settings-custom-start-pick = Valitse…
@@ -305,7 +316,7 @@ settings-two-line-preview-detail = Aiheen alla viestin alku vie kaksi riviä yhd
 settings-unread-stand-out = Korosta lukemattomat viestit
 settings-unread-stand-out-detail = Lukemattomat viestit lihavoituna, luetut hillitymmin.
 settings-account-colors = Tilien värit
-settings-account-colors-detail = Usean tilin listassa, kuten Kaikki saapuneet, kapea palkki kunkin viestin vasemmalla näyttää sen tilin värin.
+settings-account-colors-detail = Usean tilin listassa, kuten Kaikki saapuneet, kapea palkki kunkin viestin vasemmalla näyttää sen tilin värin. Samanvärinen rengas ympäröi tilin kuvaa sivupalkissa: vaihda väri napsauttamalla tiliä siellä hiiren oikealla painikkeella.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Aurinko ja kuu
@@ -740,7 +751,7 @@ settings-account-edit = Muokkaa tiliä
 settings-account-nickname = Nimi
 settings-account-nickname-detail = Näkyy sivupalkissa osoitteen sijaan. Ei lähde koskaan viestien mukana.
 settings-account-color = Väri
-settings-account-color-detail = Värittää sivupalkin valinnan, kun tämä tili on näkyvissä.
+settings-account-color-detail = Värittää sivupalkin valinnan, kun tämä tili on näkyvissä. Merkitsee myös tilin viestit, kun Tilien värit on käytössä Ulkoasu-asetuksissa.
 settings-account-avatar-color = Avatarin väri
 settings-account-avatar-color-detail = Nimikirjaintesi taustalla aina, kun kuvaa ei ole, myös omissa viesteissäsi.
 settings-inbox-categories = Saapuneiden luokat
@@ -753,6 +764,7 @@ settings-important-only-important = Vain Tärkeät.
 settings-mailbox-behaviors = Postilaatikon toiminnot
 settings-mailbox-behavior = Postilaatikon toiminto
 settings-mailbox-archive = Arkisto
+settings-mailbox-archive-detail = Tänne siirtyy valmiiksi merkitty posti. Se näkyy sivupalkissa nimellä Valmiit, ei kohdassa Kansiot.
 settings-mailbox-trash = Roskakori
 settings-mailbox-spam = Roskaposti
 settings-mailbox-sent = Lähetetyt

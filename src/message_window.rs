@@ -686,7 +686,7 @@ impl Render for MessageWindow {
         let look = crate::mail_views::Look {
             images,
             dark,
-            darkened,
+            darkened: darkened.then(crate::theme::Theme::dark_surface),
         };
         let cover = reply_rect
             .filter(|_| compose.is_some())

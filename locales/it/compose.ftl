@@ -54,6 +54,8 @@ compose-paste-file-failed = Impossibile leggere un file copiato.
 compose-status-sending = Invio…
 compose-status-saving = Salvataggio…
 compose-status-saved = Salvato in Bozze
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Salvato in locale
 compose-status-sample = Modalità di esempio: non viene inviato nulla.
 compose-status-drop = Trascina qui i file per allegarli.
 compose-discard-draft = Elimina bozza

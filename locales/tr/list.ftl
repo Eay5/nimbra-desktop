@@ -35,6 +35,8 @@ list-trash = Çöp Kutusu
 list-select = Seç
 list-deselect = Seçimi kaldır
 list-saving-to-drafts = Taslaklara kaydediliyor
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Yerel olarak kaydedildi, eşitleme bekleniyor
 list-scheduled-to-send = Gönderilmek üzere planlandı
 list-remind-if-no-reply = 3 gün içinde yanıt gelmezse anımsat
 

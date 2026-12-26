@@ -643,9 +643,6 @@ pub(super) fn lit(t: &Theme, text: impl Into<SharedString>, words: &[String]) ->
         .into_any_element()
 }
 
-/// The key of the search panel's Trash and Spam switch, as shown (`input::AltTab`).
-const ANYWHERE_KEY: &str = "⌥⇥";
-
 /// The search the accounts are asked for `typed`: with `in:anywhere` added when it looks in
 /// Trash and Spam too (unless typed already).
 pub(super) fn sent_query(typed: &str, anywhere: bool) -> String {
@@ -2600,6 +2597,10 @@ impl Nimbra {
             .child(
                 panel(t, panel_w)
                     .id("finder")
+                    .key_context(crate::shortcuts::FINDER)
+                    .on_action(
+                        cx.listener(|this, _: &SearchAnywhere, _, cx| this.toggle_anywhere(cx)),
+                    )
                     .role(gpui::Role::Dialog)
                     .aria_label(t!("search-a11y"))
                     .own_press()
@@ -2706,7 +2707,7 @@ impl Nimbra {
                             .children(rows),
                     )
                     .child({
-                        let anywhere = crate::shortcuts::shown(ANYWHERE_KEY);
+                        let anywhere = crate::shortcuts::label("search-anywhere");
                         let (navigate, open, account, trash, close) = (
                             t!("search-hint-navigate"),
                             t!("search-hint-open"),
@@ -2719,8 +2720,11 @@ impl Nimbra {
                         if several {
                             hints.push((&["tab"], &account));
                         }
-                        let anywhere = [anywhere.as_str()];
-                        hints.push((&anywhere, &trash));
+                        let anywhere = [anywhere.as_ref()];
+                        // Taken away in Settings, it has no key to show.
+                        if !anywhere[0].is_empty() {
+                            hints.push((&anywhere, &trash));
+                        }
                         hints.push((&["esc"], &close));
                         panel_footer(t, panel_w, &hints, cx)
                     }),
@@ -2861,15 +2865,19 @@ impl Nimbra {
         } else {
             gpui::Toggled::False
         })
-        .labelled_tip(t.dark, t!("search-trash-and-spam-tip"), ANYWHERE_KEY)
+        .labelled_tip(
+            t.dark,
+            t!("search-trash-and-spam-tip"),
+            crate::shortcuts::label("search-anywhere"),
+        )
         .on_click(cx.listener(|this, _, _, cx| {
             this.toggle_anywhere(cx);
             this.pending_focus = Some(this.finder.read(cx).focus_handle(cx));
         }))
     }
 
-    /// Turns the search panel's Trash and Spam switch on or off (a click, or Option-Tab
-    /// in the panel's field), and searches again.
+    /// Turns the search panel's Trash and Spam switch on or off (a click, or its
+    /// shortcut, `search-anywhere`), and searches again.
     pub(super) fn toggle_anywhere(&mut self, cx: &mut Context<Self>) {
         self.search_anywhere = !self.search_anywhere;
         // The mail in memory is looked through again, with or without them.

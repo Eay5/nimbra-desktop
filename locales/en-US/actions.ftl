@@ -243,6 +243,7 @@ actions-menu-appearance = Appearance
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Conversation actions
 actions-menu-mailbox-a11y = Mailbox actions
+actions-menu-account-a11y = Account actions
 actions-menu-label-a11y = Label actions
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Previous month

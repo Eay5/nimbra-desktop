@@ -54,6 +54,8 @@ compose-paste-file-failed = Не удалось прочитать скопир�
 compose-status-sending = Отправка…
 compose-status-saving = Сохранение…
 compose-status-saved = Сохранено в черновиках
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Сохранено локально
 compose-status-sample = Деморежим: ничего не отправляется.
 compose-status-drop = Перетащите файлы сюда, чтобы вложить их.
 compose-discard-draft = Удалить черновик

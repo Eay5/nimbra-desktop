@@ -841,6 +841,16 @@ impl Sidebar<'_> {
         rows
     }
 
+    /// `rows` with nothing folded away or hidden: everywhere the sidebar can go.
+    pub fn every_row(self) -> Vec<Row> {
+        Sidebar {
+            collapsed: &[],
+            hidden: &[],
+            ..self
+        }
+        .rows()
+    }
+
     /// The open label is inside the inbox: the Inbox row it is under stays with it, in a
     /// folded section too, as a label's parents do.
     pub fn inbox_kept(&self) -> bool {
@@ -1044,6 +1054,8 @@ pub const SHORTCUT_TABS: &[(&str, &[Shortcut])] = &[
             (&[a("compose")], "keyboard-new-message"),
             (&[a("reply"), w("/"), a("reply-all")], "keyboard-reply"),
             (&[a("forward-message")], "keyboard-forward"),
+            // Here, as the Compose tab has its ten rows.
+            (&[a("toggle-cc-bcc")], "shortcuts-action-toggle-cc-bcc"),
             (&[a("undo")], "keyboard-undo-send"),
             (&[a("send-scheduled-now")], "keyboard-send-scheduled"),
             (&[a("unread-only")], "keyboard-unread-only"),

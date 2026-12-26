@@ -54,6 +54,8 @@ compose-paste-file-failed = Nie udało się odczytać skopiowanego pliku.
 compose-status-sending = Wysyłanie…
 compose-status-saving = Zapisywanie…
 compose-status-saved = Zapisano w wersjach roboczych
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Zapisano lokalnie
 compose-status-sample = Tryb przykładowy: nic nie jest wysyłane.
 compose-status-drop = Upuść tu pliki, aby je załączyć.
 compose-discard-draft = Odrzuć wersję roboczą

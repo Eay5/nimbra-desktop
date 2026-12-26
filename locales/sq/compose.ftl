@@ -54,6 +54,8 @@ compose-paste-file-failed = Një skedar i kopjuar nuk mund të lexohej.
 compose-status-sending = Po dërgohet…
 compose-status-saving = Po ruhet…
 compose-status-saved = U ruajt te Skicat
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = U ruajt lokalisht
 compose-status-sample = Modalitet shembull: asgjë nuk dërgohet.
 compose-status-drop = Lëshoni skedarët këtu për t’i bashkëngjitur.
 compose-discard-draft = Hidh skicën

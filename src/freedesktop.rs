@@ -568,6 +568,10 @@ pub mod notifications {
             let shown = shown().lock().unwrap_or_else(PoisonError::into_inner);
             shown.by_server.get(&server).cloned()
         };
+        if note.as_deref() == Some(crate::tray::STILL_RUNNING) {
+            post(Event::Tray(crate::tray::Clicked::Open));
+            return;
+        }
         let Some(about) = note.as_deref().and_then(crate::notify::about_note) else {
             return;
         };

@@ -35,6 +35,8 @@ list-trash = Kosh
 list-select = Zgjidh
 list-deselect = Hiq zgjedhjen
 list-saving-to-drafts = Po ruhet te Skicat
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = U ruajt lokalisht, pret sinkronizimin
 list-scheduled-to-send = Planifikuar për dërgim
 list-remind-if-no-reply = Më kujto nëse s’ka përgjigje brenda 3 ditëve
 

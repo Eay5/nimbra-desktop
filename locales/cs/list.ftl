@@ -39,6 +39,8 @@ list-trash = Koš
 list-select = Vybrat
 list-deselect = Zrušit výběr
 list-saving-to-drafts = Ukládání do konceptů
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Uloženo místně, čeká na synchronizaci
 list-scheduled-to-send = Naplánováno k odeslání
 list-remind-if-no-reply = Připomenout, když do 3 dnů nikdo neodpoví
 

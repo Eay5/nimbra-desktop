@@ -187,8 +187,9 @@ settings-tray-detail =
         [macos] Ανοίξτε το Nimbra, ελέγξτε για νέα μηνύματα ή κλείστε το από το εικονίδιό του στη γραμμή μενού.
        *[other] Όταν κλείνετε το παράθυρο, το Nimbra συνεχίζει να εκτελείται στην περιοχή ειδοποιήσεων, ελέγχει για νέα μηνύματα και σας ειδοποιεί. Για έξοδο, χρησιμοποιήστε το μενού του εικονιδίου.
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = Η επιφάνεια εργασίας σας δεν έχει περιοχή ειδοποιήσεων για το Nimbra, οπότε το κλείσιμο του παραθύρου κλείνει και το Nimbra.
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = Το Nimbra να συνεχίζει να εκτελείται στο παρασκήνιο
+settings-tray-none-detail = Όταν κλείνετε το παράθυρο, το Nimbra συνεχίζει να εκτελείται, ελέγχει για νέα μηνύματα και σας ειδοποιεί. Ανοίξτε ξανά το Nimbra για να επανέλθει το παράθυρο ή πατήστε { -mod }Q σε αυτό για έξοδο.
 settings-auto-update = Αυτόματη ενημέρωση
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -246,6 +247,16 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Προσαρμοσμένα
+settings-theme-json = Θέμα ως JSON
+settings-theme-json-detail = Αντιγράψτε αυτά τα χρώματα για να τα μοιραστείτε ή επικολλήστε ένα θέμα που μοιράστηκε κάποιος
+settings-theme-json-copied = Αντιγράφηκε. Επικολλήστε το οπουδήποτε για να το μοιραστείτε.
+settings-theme-json-pasted = Το θέμα που επικολλήσατε είναι τώρα στα προσαρμοσμένα χρώματά σας
+settings-theme-json-pasted-name = Το «{ $name }» είναι τώρα στα προσαρμοσμένα χρώματά σας
+settings-theme-json-none = Δεν υπάρχει θέμα στο πρόχειρο. Αντιγράψτε το JSON του και επικολλήστε το εδώ.
+settings-theme-json-bad-color = Το { $field } είναι «{ $value }», όχι χρώμα όπως #6e5cf6
+settings-community-themes = Θέματα της κοινότητας
+settings-community-themes-detail = Μια συλλογή στο πρόγραμμα περιήγησής σας: αντιγράψτε εκεί ένα θέμα και επικολλήστε το εδώ
+settings-community-themes-open = Περιήγηση
 settings-custom-start = Έναρξη από
 settings-custom-start-detail = Αντιγράφει τα φωτεινά και σκούρα χρώματα ενός σετ, για να τα αλλάξετε από εκεί
 settings-custom-start-pick = Επιλογή…
@@ -305,7 +316,7 @@ settings-two-line-preview-detail = Κάτω από το θέμα, η αρχή τ
 settings-unread-stand-out = Ανάδειξη μη αναγνωσμένων email
 settings-unread-stand-out-detail = Τα μη αναγνωσμένα με έντονα, τα αναγνωσμένα πιο διακριτικά.
 settings-account-colors = Χρώματα λογαριασμών
-settings-account-colors-detail = Σε λίστα πολλών λογαριασμών, όπως Όλα τα εισερχόμενα, μια λεπτή μπάρα στα αριστερά κάθε email δείχνει το χρώμα του λογαριασμού του.
+settings-account-colors-detail = Σε λίστα πολλών λογαριασμών, όπως Όλα τα εισερχόμενα, μια λεπτή μπάρα στα αριστερά κάθε email δείχνει το χρώμα του λογαριασμού του. Ένας δακτύλιος στο ίδιο χρώμα περιβάλλει τη φωτογραφία του λογαριασμού στην πλαϊνή στήλη: κάντε δεξί κλικ στον λογαριασμό για να αλλάξετε το χρώμα.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Ήλιος και φεγγάρι
@@ -740,7 +751,7 @@ settings-account-edit = Επεξεργασία λογαριασμού
 settings-account-nickname = Όνομα
 settings-account-nickname-detail = Εμφανίζεται στην πλαϊνή στήλη αντί για τη διεύθυνση. Δεν αποστέλλεται ποτέ.
 settings-account-color = Χρώμα
-settings-account-color-detail = Χρωματίζει την επιλογή στην πλαϊνή στήλη όσο εμφανίζεται αυτός ο λογαριασμός.
+settings-account-color-detail = Χρωματίζει την επιλογή στην πλαϊνή στήλη όσο εμφανίζεται αυτός ο λογαριασμός. Σημειώνει και τα email του όταν είναι ενεργή η ρύθμιση «Χρώματα λογαριασμών» στην εμφάνιση.
 settings-account-avatar-color = Χρώμα avatar
 settings-account-avatar-color-detail = Πίσω από τα αρχικά σας όπου δεν υπάρχει φωτογραφία, και στα δικά σας μηνύματα.
 settings-inbox-categories = Κατηγορίες εισερχομένων
@@ -753,6 +764,7 @@ settings-important-only-important = Μόνο Σημαντικά.
 settings-mailbox-behaviors = Συμπεριφορές γραμματοκιβωτίου
 settings-mailbox-behavior = Συμπεριφορά γραμματοκιβωτίου
 settings-mailbox-archive = Αρχείο
+settings-mailbox-archive-detail = Εδώ πηγαίνει η αλληλογραφία που ολοκληρώνετε. Στην πλαϊνή στήλη εμφανίζεται ως Ολοκληρωμένα, όχι στους Φακέλους.
 settings-mailbox-trash = Κάδος
 settings-mailbox-spam = Ανεπιθύμητα
 settings-mailbox-sent = Απεσταλμένα

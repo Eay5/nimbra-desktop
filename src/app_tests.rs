@@ -699,12 +699,12 @@ fn signed_in_the_inbox_lists_the_accounts_mail() {
     assert_eq!(ids, ["t1", "t2"]);
 }
 
-/// A new message, written as a user does: `c`, the address, Tab past the "Cc Bcc" button
-/// to the subject, Tab to the text.
+/// A new message, written as a user does: `c`, the address, Tab to
+/// the subject, Tab to the text.
 pub(super) fn write_new(cx: &mut gpui::VisualTestContext, to: &str, subject: &str, text: &str) {
     cx.simulate_keystrokes("c");
     cx.simulate_input(to);
-    cx.simulate_keystrokes("tab tab");
+    cx.simulate_keystrokes("tab");
     cx.simulate_input(subject);
     cx.simulate_keystrokes("tab");
     cx.simulate_input(text);
@@ -3671,7 +3671,7 @@ fn a_reply_closed_to_keep_shows_as_its_draft_at_once_until_the_server_lists_it()
 }
 
 #[test]
-fn a_reply_whose_draft_is_not_saved_goes_from_its_conversation_and_comes_back_to_say_so() {
+fn a_reply_whose_draft_cannot_reach_the_server_stays_in_its_conversation_kept_locally() {
     let fake = Fake::new("me@example.com");
     fake.add_message("t1", "m1", &["INBOX"], 1_000);
     let mut app = gpui::TestAppContext::single();
@@ -3679,10 +3679,12 @@ fn a_reply_whose_draft_is_not_saved_goes_from_its_conversation_and_comes_back_to
     let shown = reply_kept(&fake, &nimbra, false, true, cx);
     assert!(on_its_way(&shown), "shown from Close: {shown:?}");
     cx.run_until_parked();
-    assert_eq!(shown_in_t1(&nimbra, cx), ["m1"], "not saved");
+    // Kept on this computer (`local_drafts_tests`): still its draft in the conversation,
+    // and not back on screen with an error.
+    assert!(on_its_way(&shown_in_t1(&nimbra, cx)), "still shown");
     nimbra.read_with(cx, |n, _| {
-        let composer = n.compose.as_ref().expect("back on screen");
-        assert!(composer.error.is_some(), "saying why");
+        assert!(n.compose.is_none(), "stays closed");
+        assert_eq!(n.local_waiting(), 1);
     });
 }
 
@@ -5008,6 +5010,35 @@ fn reply_all_in_the_composer_adds_everyone_and_reply_takes_out_only_those() {
         writing(&nimbra, cx).is_some_and(|w| w.2.starts_with("Sounds good")),
         "what was written stays"
     );
+}
+
+#[test]
+fn the_cc_and_bcc_shortcut_hides_them_again_only_while_they_are_empty() {
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, inbox());
+    let shown = |cx: &mut gpui::VisualTestContext| {
+        nimbra.read_with(cx, |n, _| n.compose.as_ref().is_some_and(|c| c.show_cc))
+    };
+    cx.simulate_keystrokes("c");
+    cx.run_until_parked();
+    cx.simulate_keystrokes("alt-t");
+    cx.run_until_parked();
+    assert!(shown(cx));
+    // From Cc, hiding them takes the keyboard to To.
+    cx.simulate_keystrokes("alt-t");
+    cx.run_until_parked();
+    assert!(!shown(cx));
+    cx.simulate_input("ana@example.com");
+    cx.simulate_keystrokes("tab");
+    cx.run_until_parked();
+    assert_eq!(pills(&nimbra, cx)[0], ["ana@example.com"]);
+    // From the subject, they come and go, and with someone in Cc they stay.
+    cx.simulate_keystrokes("alt-t");
+    cx.simulate_input("bo@example.com");
+    cx.simulate_keystrokes("tab tab alt-t");
+    cx.run_until_parked();
+    assert!(shown(cx));
+    assert_eq!(pills(&nimbra, cx)[1], ["bo@example.com"]);
 }
 
 /// Always Bcc for the account shown (Settings › Composing › Addresses).
@@ -7304,4 +7335,98 @@ fn from_me_stays_the_accounts_own_address_on_later_pages() {
         cx.run_until_parked();
     }
     assert_eq!(listed(cx), 50);
+}
+
+#[test]
+fn a_row_in_a_label_shows_its_other_labels_and_how_many_more() {
+    let fake = Fake::new("me@example.com");
+    fake.add_message("t1", "m1", &["INBOX"], 1_000);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    nimbra.update(cx, |nimbra, _| {
+        nimbra.labels = ["Work", "Travel", "Receipts", "Family"]
+            .iter()
+            .enumerate()
+            .map(|(n, name)| mail::Label::new(format!("L{n}"), name.to_string()))
+            .collect();
+        let row = &mut nimbra.mails[0].row;
+        row.labels = ["INBOX", "L0", "L1", "L2", "L3"].map(String::from).to_vec();
+        // In Work: Travel first, then Receipts and Family, never Work.
+        nimbra.mailbox = View::Label(0);
+        let mail = &nimbra.mails[0];
+        let first = nimbra.first_label(mail).map(|(_, l)| l.name.clone());
+        let more: Vec<&str> = nimbra
+            .more_labels(mail)
+            .iter()
+            .map(|(_, l)| l.name.as_str())
+            .collect();
+        assert_eq!(first.as_deref(), Some("Travel"));
+        assert_eq!(more, ["Receipts", "Family"], "not the open Work");
+        // In the inbox: Work first, then the other three.
+        nimbra.mailbox = View::Inbox;
+        let mail = &nimbra.mails[0];
+        assert_eq!(nimbra.more_labels(mail).len(), 3);
+    });
+}
+
+#[test]
+fn a_very_narrow_rows_pills_keep_one_gap() {
+    let fake = Fake::new("me@example.com");
+    fake.add_message("t1", "m1", &["INBOX"], 1_000);
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake);
+    nimbra.update(cx, |nimbra, cx| {
+        nimbra.look.no_split = true;
+        let row = &mut nimbra.mails[0].row;
+        row.sender = "Bartholomew Featherstonehaugh of Northwind".into();
+        row.cast = Default::default();
+        row.thread = Some("3".into());
+        row.has_attachments = Some(true);
+        cx.notify();
+    });
+    // The names fill the line, so nothing is left between the count and the paperclip.
+    cx.simulate_resize(gpui::size(crate::ui::to_screen(340.), px(700.)));
+    cx.run_until_parked();
+    let count = cx.debug_bounds("row-count").expect("the message count");
+    let clip = cx.debug_bounds("row-clip").expect("the paperclip");
+    let gap = f32::from(clip.left() - count.right());
+    let one = f32::from(crate::ui::to_screen(8.));
+    assert!((gap - one).abs() < 1., "one gap ({one}), not {gap}");
+}
+
+#[test]
+fn a_pills_x_has_the_same_room_on_its_right_as_over_and_under_it() {
+    let fake = inbox();
+    let mut app = gpui::TestAppContext::single();
+    let (_one, nimbra, cx) = signed_in(&mut app, fake.clone());
+    nimbra.update(cx, |n, cx| {
+        n.labels = vec![mail::Label::new("L0", "Work")];
+        n.mails[0].row.labels.push("L0".into());
+        let account = n.account_id.clone();
+        let id = n.mails[0].id.clone().expect("an id");
+        assert!(n.open_listed(&account, &id, cx), "it is listed");
+    });
+    cx.run_until_parked();
+    let even = |cx: &mut gpui::VisualTestContext, pill: &'static str, x: &'static str| {
+        let pill = cx.debug_bounds(pill).expect(pill);
+        let x = cx.debug_bounds(x).expect(x);
+        let right = f32::from(pill.right() - x.right());
+        for gap in [x.top() - pill.top(), pill.bottom() - x.bottom()] {
+            let gap = f32::from(gap);
+            assert!(
+                (right - gap).abs() < 0.6,
+                "{right} on the right, {gap} beside"
+            );
+        }
+    };
+    even(cx, "thread-label-0", "thread-label-x-0");
+    nimbra.update(cx, |n, cx| {
+        n.mails[n.selected].header.from = mail::Person {
+            name: String::new(),
+            address: "ana@example.com".into(),
+        };
+        n.open_compose(ComposeKind::Reply, cx)
+    });
+    cx.run_until_parked();
+    even(cx, "recipient-0-0", "recipient-x-0-0");
 }

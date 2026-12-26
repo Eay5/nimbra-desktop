@@ -54,6 +54,8 @@ compose-paste-file-failed = En kopiert fil kunne ikke leses.
 compose-status-sending = Sender…
 compose-status-saving = Lagrer…
 compose-status-saved = Lagret i Utkast
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Lagret lokalt
 compose-status-sample = Eksempelmodus: ingenting sendes.
 compose-status-drop = Slipp filer her for å legge dem ved.
 compose-discard-draft = Forkast utkast

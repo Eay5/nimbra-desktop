@@ -173,8 +173,9 @@ settings-tray-detail =
         [macos] 透過選單列中的圖像打開 Nimbra、收取郵件或結束。
        *[other] 關閉視窗後，Nimbra 會繼續在系統匣中執行，收取郵件並通知你。從系統匣圖像的選單中結束。
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = 你的桌面環境沒有可以保留 Nimbra 的系統匣，因此關閉視窗會結束 Nimbra。
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = 讓 Nimbra 在背景繼續執行
+settings-tray-none-detail = 關閉視窗後，Nimbra 會繼續執行，收取郵件並通知你。再次打開 Nimbra 可恢復視窗，在視窗中按 { -mod }Q 可結束。
 settings-auto-update = 自動更新
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -232,6 +233,16 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = 自訂
+settings-theme-json = JSON 主題
+settings-theme-json-detail = 拷貝這些顏色來分享，或貼上別人分享的主題
+settings-theme-json-copied = 已拷貝。貼到任何地方即可分享。
+settings-theme-json-pasted = 貼上的主題現在是你的自訂顏色
+settings-theme-json-pasted-name = 「{ $name }」現在是你的自訂顏色
+settings-theme-json-none = 剪貼簿中沒有主題。請先拷貝它的 JSON，再貼到這裡。
+settings-theme-json-bad-color = { $field } 是「{ $value }」，不是 #6e5cf6 這樣的顏色
+settings-community-themes = 社群主題
+settings-community-themes-detail = 在瀏覽器中開啟的主題庫：在那裡拷貝主題，再貼到這裡
+settings-community-themes-open = 瀏覽
 settings-custom-start = 起始配色
 settings-custom-start-detail = 複製某套配色的淺色和深色，再從那裡修改
 settings-custom-start-pick = 選擇…
@@ -291,7 +302,7 @@ settings-two-line-preview-detail = 在主旨下方，郵件的開頭以一行的
 settings-unread-stand-out = 突顯未讀郵件
 settings-unread-stand-out-detail = 未讀郵件以粗體顯示，已讀郵件較淡。
 settings-account-colors = 帳號顏色
-settings-account-colors-detail = 在多個帳號的列表中（如所有收件匣），每封郵件左側的細條會顯示其帳號的顏色。
+settings-account-colors-detail = 在多個帳號的列表中（如所有收件匣），每封郵件左側的細條會顯示其帳號的顏色。側邊欄中帳號的照片也會圍上同色圓環：在那裡按右鍵點選帳號即可更改顏色。
 settings-inbox-zero = 收件匣清空
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = 太陽和月亮
@@ -719,7 +730,7 @@ settings-account-edit = 編輯帳號
 settings-account-nickname = 名稱
 settings-account-nickname-detail = 在側邊欄中取代地址顯示。不會被寄出。
 settings-account-color = 顏色
-settings-account-color-detail = 顯示此帳號時，以此顏色標示側邊欄中的選取項目。
+settings-account-color-detail = 顯示此帳號時，以此顏色標示側邊欄中的選取項目。在外觀中開啟「帳號顏色」後，也會標示此帳號的郵件。
 settings-account-avatar-color = 頭像顏色
 settings-account-avatar-color-detail = 沒有照片時顯示在你的姓名首字母後方，你的郵件中也是如此。
 settings-inbox-categories = 收件匣類別
@@ -732,6 +743,7 @@ settings-important-only-important = 只限重要郵件。
 settings-mailbox-behaviors = 郵件匣行為
 settings-mailbox-behavior = 郵件匣行為
 settings-mailbox-archive = 封存
+settings-mailbox-archive-detail = 標示為完成的郵件會移到這裡。它在側邊欄中顯示為「完成」，不在「資料夾」下。
 settings-mailbox-trash = 垃圾桶
 settings-mailbox-spam = 垃圾郵件
 settings-mailbox-sent = 寄件備份

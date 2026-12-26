@@ -187,8 +187,9 @@ settings-tray-detail =
         [macos] Öffne Nimbra, sieh nach neuen E-Mails oder beende Nimbra über das Symbol in der Menüleiste.
        *[other] Wenn du das Fenster schließt, läuft Nimbra im Infobereich weiter, sieht nach neuen E-Mails und benachrichtigt dich. Beenden kannst du es über das Menü des Symbols.
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = Dein Desktop hat keinen Infobereich, in dem Nimbra bleiben kann. Wenn du das Fenster schließt, wird Nimbra beendet.
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = Nimbra im Hintergrund weiterlaufen lassen
+settings-tray-none-detail = Wenn du das Fenster schließt, läuft Nimbra weiter, sieht nach neuen E-Mails und benachrichtigt dich. Öffne Nimbra erneut, um das Fenster zurückzuholen, oder drücke darin { -mod }Q, um Nimbra zu beenden.
 settings-auto-update = Automatisch aktualisieren
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -246,6 +247,16 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Eigene
+settings-theme-json = Design als JSON
+settings-theme-json-detail = Kopiere diese Farben, um sie zu teilen, oder füge ein geteiltes Design ein
+settings-theme-json-copied = Kopiert. Füge es irgendwo ein, um es zu teilen.
+settings-theme-json-pasted = Das eingefügte Design ist jetzt unter „Eigene“ aktiv
+settings-theme-json-pasted-name = „{ $name }“ ist jetzt unter „Eigene“ aktiv
+settings-theme-json-none = In der Zwischenablage ist kein Design. Kopiere sein JSON und füge es dann hier ein.
+settings-theme-json-bad-color = { $field } ist „{ $value }“, keine Farbe wie #6e5cf6
+settings-community-themes = Designs der Community
+settings-community-themes-detail = Eine Galerie in deinem Browser: Kopiere dort ein Design und füge es hier ein
+settings-community-themes-open = Ansehen
 settings-custom-start = Ausgehend von
 settings-custom-start-detail = Übernimmt die hellen und dunklen Farben eines Sets, um sie von dort aus anzupassen
 settings-custom-start-pick = Auswählen…
@@ -305,7 +316,7 @@ settings-two-line-preview-detail = Unter dem Betreff nimmt der Anfang der E-Mail
 settings-unread-stand-out = Ungelesene E-Mails hervorheben
 settings-unread-stand-out-detail = Ungelesene E-Mails fett, gelesene zurückhaltender.
 settings-account-colors = Kontofarben
-settings-account-colors-detail = In einer Liste mehrerer Konten, etwa Alle Posteingänge, zeigt ein schmaler Balken links die Farbe des Kontos jeder E-Mail.
+settings-account-colors-detail = In einer Liste mehrerer Konten, etwa Alle Posteingänge, zeigt ein schmaler Balken links die Farbe des Kontos jeder E-Mail. Ein Ring in derselben Farbe umgibt das Bild des Kontos in der Seitenleiste: Klicke dort mit der rechten Maustaste auf das Konto, um die Farbe zu ändern.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Sonne und Mond
@@ -740,7 +751,7 @@ settings-account-edit = Konto bearbeiten
 settings-account-nickname = Name
 settings-account-nickname-detail = Wird in der Seitenleiste statt der Adresse angezeigt. Wird nie gesendet.
 settings-account-color = Farbe
-settings-account-color-detail = Färbt die Auswahl in der Seitenleiste, solange dieses Konto angezeigt wird.
+settings-account-color-detail = Färbt die Auswahl in der Seitenleiste, solange dieses Konto angezeigt wird. Kennzeichnet auch seine E-Mails, wenn Kontofarben unter Darstellung eingeschaltet ist.
 settings-account-avatar-color = Avatarfarbe
 settings-account-avatar-color-detail = Hinter deinen Initialen überall, wo kein Foto ist, auch bei deinen E-Mails.
 settings-inbox-categories = Posteingangskategorien
@@ -753,6 +764,7 @@ settings-important-only-important = Nur Wichtig.
 settings-mailbox-behaviors = Postfachverhalten
 settings-mailbox-behavior = Postfachverhalten
 settings-mailbox-archive = Archiv
+settings-mailbox-archive-detail = Hierhin kommen als erledigt markierte E-Mails. In der Seitenleiste steht er als Erledigt, nicht unter Ordner.
 settings-mailbox-trash = Papierkorb
 settings-mailbox-spam = Spam
 settings-mailbox-sent = Gesendet

@@ -35,6 +35,8 @@ list-trash = Papirkurv
 list-select = Vælg
 list-deselect = Fravælg
 list-saving-to-drafts = Gemmer i Kladder
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Gemt lokalt, venter på synkronisering
 list-scheduled-to-send = Planlagt til afsendelse
 list-remind-if-no-reply = Påmind mig, hvis intet svar om 3 dage
 

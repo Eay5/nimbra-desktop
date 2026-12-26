@@ -54,6 +54,8 @@ compose-paste-file-failed = Impossible de lire un fichier copié.
 compose-status-sending = Envoi…
 compose-status-saving = Enregistrement…
 compose-status-saved = Enregistré dans Brouillons
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Enregistré localement
 compose-status-sample = Mode exemple : rien n’est envoyé.
 compose-status-drop = Déposez des fichiers ici pour les joindre.
 compose-discard-draft = Supprimer le brouillon

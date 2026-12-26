@@ -89,7 +89,9 @@ When it can't, the log says why and emails show in Nimbra's own reader. A build 
 WebKit's files still builds, with no web views.
 WPE WebKit always runs its web and network processes in bubblewrap, and ends the app when
 it can't start them: before the first view, Nimbra checks that `/usr/bin/bwrap` and
-`/usr/bin/xdg-dbus-proxy` are there and that bubblewrap runs (`wpe::sandbox`). If not, it
+`/usr/bin/xdg-dbus-proxy` are there, that bubblewrap runs, and that the proxy starts with only
+the folders WebKit's sandbox gives it (`wpe::sandbox`; on NixOS its libraries are in
+`/nix/store`, which is not one of them). If not, it
 keeps its own reader and plain editor and says why in the log; it never turns the sandbox
 off (with `WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS` set by whoever started it, there is
 nothing to check).

@@ -187,8 +187,9 @@ settings-tray-detail =
         [macos] Open Nimbra, haal e-mail op of stop via het symbool in de menubalk.
        *[other] Als je het venster sluit, blijft Nimbra actief in het systeemvak, haalt e-mail op en stuurt je meldingen. Stop via het menu van het symbool.
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = Je bureaublad heeft geen systeemvak om Nimbra in te houden, dus als je het venster sluit, stopt Nimbra.
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = Houd Nimbra actief op de achtergrond
+settings-tray-none-detail = Als je het venster sluit, blijft Nimbra actief, haalt e-mail op en stuurt je meldingen. Open Nimbra opnieuw om het venster terug te halen, of druk daarin op { -mod }Q om te stoppen.
 settings-auto-update = Werk automatisch bij
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -246,6 +247,16 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Aangepast
+settings-theme-json = Thema als JSON
+settings-theme-json-detail = Kopieer deze kleuren om ze te delen, of plak een thema dat iemand heeft gedeeld
+settings-theme-json-copied = Gekopieerd. Plak het ergens om het te delen.
+settings-theme-json-pasted = Het geplakte thema staat nu in je aangepaste kleuren
+settings-theme-json-pasted-name = ‘{ $name }’ staat nu in je aangepaste kleuren
+settings-theme-json-none = Er staat geen thema op het klembord. Kopieer de JSON en plak die hier.
+settings-theme-json-bad-color = { $field } is ‘{ $value }’, geen kleur zoals #6e5cf6
+settings-community-themes = Thema’s van de community
+settings-community-themes-detail = Een galerie in je browser: kopieer daar een thema en plak het hier
+settings-community-themes-open = Bekijken
 settings-custom-start = Beginnen met
 settings-custom-start-detail = Kopieert de lichte en donkere kleuren van een set om ze daarna aan te passen
 settings-custom-start-pick = Kies…
@@ -305,7 +316,7 @@ settings-two-line-preview-detail = Onder het onderwerp neemt het begin van de e-
 settings-unread-stand-out = Ongelezen e-mail laten opvallen
 settings-unread-stand-out-detail = Ongelezen e-mail vet, gelezen e-mail rustiger.
 settings-account-colors = Accountkleuren
-settings-account-colors-detail = In een lijst van meerdere accounts, zoals Alle inboxen, toont een smalle balk links van elke e-mail de kleur van zijn account.
+settings-account-colors-detail = In een lijst van meerdere accounts, zoals Alle inboxen, toont een smalle balk links van elke e-mail de kleur van zijn account. Een ring in dezelfde kleur staat rond de foto van het account in de zijbalk: klik daar met rechts op het account om de kleur te wijzigen.
 settings-inbox-zero = Inbox zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Zon en maan
@@ -740,7 +751,7 @@ settings-account-edit = Account bewerken
 settings-account-nickname = Naam
 settings-account-nickname-detail = Staat in de zijbalk in plaats van het adres. Wordt nooit verstuurd.
 settings-account-color = Kleur
-settings-account-color-detail = Kleurt de selectie in de zijbalk zolang dit account getoond wordt.
+settings-account-color-detail = Kleurt de selectie in de zijbalk zolang dit account getoond wordt. Markeert ook de e-mails ervan als Accountkleuren aanstaat, bij Uiterlijk.
 settings-account-avatar-color = Avatarkleur
 settings-account-avatar-color-detail = Achter je initialen overal waar geen foto is, ook bij je eigen e-mail.
 settings-inbox-categories = Inboxcategorieën
@@ -753,6 +764,7 @@ settings-important-only-important = Alleen Belangrijk.
 settings-mailbox-behaviors = Gedrag van mailboxen
 settings-mailbox-behavior = Gedrag van mailbox
 settings-mailbox-archive = Archief
+settings-mailbox-archive-detail = Hier komt e-mail die je als klaar markeert. In de zijbalk staat deze map als Klaar, niet onder Mappen.
 settings-mailbox-trash = Prullenmand
 settings-mailbox-spam = Spam
 settings-mailbox-sent = Verstuurd

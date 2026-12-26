@@ -35,6 +35,8 @@ list-trash = Roskakori
 list-select = Valitse
 list-deselect = Poista valinta
 list-saving-to-drafts = Tallennetaan luonnoksiin
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Tallennettu paikallisesti, odottaa synkronointia
 list-scheduled-to-send = Ajastettu lähetettäväksi
 list-remind-if-no-reply = Muistuta, jos ei vastausta 3 päivässä
 

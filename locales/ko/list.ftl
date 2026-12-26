@@ -33,6 +33,8 @@ list-trash = 휴지통
 list-select = 선택
 list-deselect = 선택 해제
 list-saving-to-drafts = 임시 보관함에 저장하는 중
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = 로컬에 저장됨, 동기화 대기 중
 list-scheduled-to-send = 발송 예약됨
 list-remind-if-no-reply = 3일 안에 답장이 없으면 알림
 

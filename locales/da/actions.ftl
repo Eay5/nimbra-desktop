@@ -232,6 +232,7 @@ actions-menu-appearance = Udseende
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Handlinger for samtale
 actions-menu-mailbox-a11y = Handlinger for postkasse
+actions-menu-account-a11y = Handlinger for konto
 actions-menu-label-a11y = Handlinger for etiket
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Forrige måned

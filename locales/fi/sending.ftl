@@ -70,3 +70,5 @@ sending-a-message = Viesti
 sending-quoted-subject = ”{ $subject }”
 sending-quit-writing = { $what } oli kesken, kun Nimbra lopetettiin.
 sending-quit-unscheduled = { $what } jäi ajastamatta, kun Nimbra lopetettiin.
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why } Se on tallennettu paikallisesti ja siirtyy luonnoksiin, kun palvelin vastaa.

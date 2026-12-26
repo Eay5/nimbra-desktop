@@ -37,6 +37,8 @@ list-trash = Coș
 list-select = Selectează
 list-deselect = Deselectează
 list-saving-to-drafts = Se salvează în Ciorne
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Salvat local, așteaptă sincronizarea
 list-scheduled-to-send = Programat pentru trimitere
 list-remind-if-no-reply = Amintește-mi dacă nu răspunde în 3 zile
 

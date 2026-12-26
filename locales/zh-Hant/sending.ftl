@@ -68,3 +68,5 @@ sending-a-message = 一封郵件
 sending-quoted-subject = 「{ $subject }」
 sending-quit-writing = Nimbra 結束時，{ $what }正在撰寫中。
 sending-quit-unscheduled = Nimbra 結束前，{ $what }尚未排程。
+# A draft written before quitting could not reach its server yet. { $why } is the sentence before.
+sending-why-saved-locally = { $why }它已儲存在本機，伺服器回應後會存入草稿。

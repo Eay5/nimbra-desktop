@@ -43,6 +43,8 @@ list-trash = Corbeille
 list-select = Sélectionner
 list-deselect = Désélectionner
 list-saving-to-drafts = Enregistrement dans Brouillons
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Enregistré localement, en attente de synchronisation
 list-scheduled-to-send = Envoi programmé
 list-remind-if-no-reply = Me rappeler sans réponse sous 3 jours
 

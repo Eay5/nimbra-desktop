@@ -228,6 +228,7 @@ actions-menu-appearance = 화면 모드
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = 대화 동작
 actions-menu-mailbox-a11y = 메일함 동작
+actions-menu-account-a11y = 계정 동작
 actions-menu-label-a11y = 라벨 동작
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = 이전 달

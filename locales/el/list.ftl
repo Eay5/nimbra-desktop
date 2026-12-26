@@ -35,6 +35,8 @@ list-trash = Κάδος
 list-select = Επιλογή
 list-deselect = Αποεπιλογή
 list-saving-to-drafts = Αποθήκευση στα Πρόχειρα
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Αποθηκεύτηκε τοπικά, αναμένει συγχρονισμό
 list-scheduled-to-send = Προγραμματισμένο για αποστολή
 list-remind-if-no-reply = Υπενθύμιση αν δεν απαντήσουν σε 3 ημέρες
 

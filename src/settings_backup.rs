@@ -43,7 +43,7 @@ impl Nimbra {
             scrollbars: Some(crate::scrollbars::ScrollbarPrefs {
                 shown: crate::scrollbars::shown(),
             }),
-            tray: Some(crate::tray::prefs()),
+            tray: Some(crate::tray::for_backup()),
             saving: Some(self.save_to.clone()),
             ai: Some(crate::ai::settings::load().for_backup()),
             notes: crate::notes::read(|notes| notes.for_backup(note_accounts(&self.settings))),
@@ -63,9 +63,7 @@ impl Nimbra {
         backup.apply(&mut next);
         // Those that do more than keep a value go through their own setters first.
         self.set_theme(next.theme, cx);
-        self.settings.custom_colors = next.custom_colors.clone();
-        crate::theme::set_custom(next.custom_colors.clone());
-        self.set_theme_colors(next.theme_colors, cx);
+        self.replace_colors(next.theme_colors, next.custom_colors.clone(), cx);
         self.set_interface_zoom(next.interface_zoom, cx);
         self.set_text_size(next.reader_text, cx);
         self.set_avatar_sources(next.avatar_sources.clone(), cx);
@@ -124,7 +122,7 @@ impl Nimbra {
             crate::scrollbars::set_shown(prefs.shown);
         }
         if let Some(prefs) = part.tray {
-            crate::tray::set_prefs(prefs);
+            crate::tray::import(prefs);
         }
         if let Some(to) = part.saving {
             self.set_save_to(to.here(), cx);
@@ -837,6 +835,7 @@ mod tests {
             tray: Some(crate::tray::TrayPrefs {
                 keep_in_tray: false,
                 unread_count: true,
+                told_running: false,
             }),
             saving: Some(crate::saving::SaveTo {
                 folder: Some("/srv/attachments".into()),

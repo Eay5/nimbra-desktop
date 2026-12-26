@@ -220,8 +220,9 @@ settings-tray-detail =
         [macos] Open Nimbra, check for mail or quit from its icon in the menu bar.
        *[other] Closing the window leaves Nimbra running in the tray, checking for mail and notifying you. Quit from the tray icon's menu.
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = Your desktop has no tray to keep Nimbra in, so closing the window quits Nimbra.
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = Keep Nimbra running in the background
+settings-tray-none-detail = Closing the window leaves Nimbra running, checking for mail and notifying you. Open Nimbra again to bring the window back, or press { -mod }Q in it to quit.
 settings-auto-update = Update automatically
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -280,6 +281,17 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = Custom
+settings-theme-json = Theme as JSON
+settings-theme-json-detail = Copy these colors to share them, or paste a theme someone shared
+settings-theme-json-copied = Copied. Paste it anywhere to share it.
+settings-theme-json-pasted = The theme you pasted is now your Custom colors
+settings-theme-json-pasted-name = “{ $name }” is now your Custom colors
+settings-theme-json-none = There is no theme on the clipboard. Copy its JSON, then paste it here.
+# $field is the colour's place in the JSON (dark.accent), $value what it says.
+settings-theme-json-bad-color = { $field } is “{ $value }”, not a color like #6e5cf6
+settings-community-themes = Community themes
+settings-community-themes-detail = A gallery in your browser: copy a theme there, then paste it here
+settings-community-themes-open = Browse
 settings-custom-start = Start from
 settings-custom-start-detail = Copies a set's light and dark colors, to change from there
 settings-custom-start-pick = Choose…
@@ -340,7 +352,7 @@ settings-two-line-preview-detail = Under the subject, the start of the email tak
 settings-unread-stand-out = Make unread mail stand out
 settings-unread-stand-out-detail = Unread mail in bold, read mail quieter.
 settings-account-colors = Account colors
-settings-account-colors-detail = In a list of several accounts, such as All inboxes, a thin bar in each account’s color runs down the left of its emails.
+settings-account-colors-detail = In a list of several accounts, such as All inboxes, a thin bar in each account’s color runs down the left of its emails. A ring in the same color goes around the account’s picture in the sidebar: right-click the account there to change its color.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Sun and moon
@@ -793,7 +805,7 @@ settings-account-edit = Edit account
 settings-account-nickname = Name
 settings-account-nickname-detail = Shown in the sidebar instead of the address. Never sent.
 settings-account-color = Color
-settings-account-color-detail = Tints what is selected in the sidebar while this account is shown.
+settings-account-color-detail = Tints what is selected in the sidebar while this account is shown. Also marks its emails when Account colors is on, in Appearance.
 settings-account-avatar-color = Avatar color
 settings-account-avatar-color-detail = Behind your initials wherever there is no photo, on your mail too.
 # A picker on each account's page. Gmail's categories are its own; another account's inbox is sorted on this device.
@@ -809,6 +821,7 @@ settings-important-only-important = Only Important.
 settings-mailbox-behaviors = Mailbox behaviors
 settings-mailbox-behavior = Mailbox behavior
 settings-mailbox-archive = Archive
+settings-mailbox-archive-detail = Where mail you mark done goes. It shows as Done in the sidebar, not under Folders.
 settings-mailbox-trash = Trash
 settings-mailbox-spam = Spam
 settings-mailbox-sent = Sent

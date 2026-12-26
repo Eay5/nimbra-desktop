@@ -54,6 +54,8 @@ compose-paste-file-failed = Не вдалося прочитати скопій�
 compose-status-sending = Надсилання…
 compose-status-saving = Збереження…
 compose-status-saved = Збережено в «Чернетках»
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Збережено локально
 compose-status-sample = Демо-режим: нічого не надсилається.
 compose-status-drop = Перетягніть файли сюди, щоб вкласти їх.
 compose-discard-draft = Відхилити чернетку

@@ -54,6 +54,8 @@ compose-paste-file-failed = Een gekopieerd bestand kon niet worden gelezen.
 compose-status-sending = Versturen…
 compose-status-saving = Bewaren…
 compose-status-saved = Bewaard in Concepten
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = Lokaal bewaard
 compose-status-sample = Voorbeeldmodus: er wordt niets verstuurd.
 compose-status-drop = Sleep bestanden hierheen om ze bij te voegen.
 compose-discard-draft = Gooi concept weg

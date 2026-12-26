@@ -170,8 +170,9 @@ settings-tray-detail =
         [macos] 메뉴 막대의 아이콘에서 Nimbra를 열거나, 새로운 메일을 확인하거나, 종료할 수 있습니다.
        *[other] 윈도우를 닫아도 Nimbra는 알림 영역에서 계속 실행되며 새로운 메일을 확인하고 알려 줍니다. 종료하려면 아이콘의 메뉴를 사용하십시오.
     }
-# Linux, on a desktop with no tray (GNOME without an extension).
-settings-tray-none = 데스크톱에 Nimbra를 둘 알림 영역이 없으므로 윈도우를 닫으면 Nimbra가 종료됩니다.
+# Linux, on a desktop with no tray (GNOME without an extension): in place of the two above.
+settings-tray-none = 백그라운드에서 Nimbra 계속 실행
+settings-tray-none-detail = 윈도우를 닫아도 Nimbra는 계속 실행되며 새로운 메일을 확인하고 알려 줍니다. 윈도우를 다시 표시하려면 Nimbra를 다시 여십시오. 종료하려면 윈도우에서 { -mod }Q를 누르십시오.
 settings-auto-update = 자동으로 업데이트
 # What the update check does: where it looks differs (the Mac's feed is on nimbra.me,
 # Windows' on Nimbra's GitHub releases, Linux's package source).
@@ -229,6 +230,16 @@ settings-colors-tokyonight = Tokyo Night
 settings-colors-gruvbox = Gruvbox
 settings-colors-rosepine = Rosé Pine
 settings-colors-custom = 사용자 지정
+settings-theme-json = JSON 테마
+settings-theme-json-detail = 이 색상을 복사해 공유하거나 공유받은 테마를 붙여넣으세요
+settings-theme-json-copied = 복사했습니다. 원하는 곳에 붙여넣어 공유하세요.
+settings-theme-json-pasted = 붙여넣은 테마가 사용자 설정 색상이 되었습니다
+settings-theme-json-pasted-name = “{ $name }” 테마가 사용자 설정 색상이 되었습니다
+settings-theme-json-none = 클립보드에 테마가 없습니다. 테마의 JSON을 복사한 다음 여기에 붙여넣으세요.
+settings-theme-json-bad-color = { $field } 값 “{ $value }”은(는) #6e5cf6 같은 색상이 아닙니다
+settings-community-themes = 커뮤니티 테마
+settings-community-themes-detail = 브라우저에서 열리는 갤러리입니다. 거기서 테마를 복사해 여기에 붙여넣으세요
+settings-community-themes-open = 둘러보기
 settings-custom-start = 시작 기준
 settings-custom-start-detail = 세트의 라이트 및 다크 색상을 복사해 거기서부터 바꿉니다
 settings-custom-start-pick = 선택…
@@ -288,7 +299,7 @@ settings-two-line-preview-detail = 제목 아래에 이메일의 앞부분을 �
 settings-unread-stand-out = 읽지 않은 메일 강조
 settings-unread-stand-out-detail = 읽지 않은 메일은 굵게, 읽은 메일은 차분하게 표시합니다.
 settings-account-colors = 계정 색상
-settings-account-colors-detail = 모든 받은 편지함처럼 여러 계정의 목록에서 각 이메일 왼쪽에 가는 막대로 계정 색상을 표시합니다.
+settings-account-colors-detail = 모든 받은 편지함처럼 여러 계정의 목록에서 각 이메일 왼쪽에 가는 막대로 계정 색상을 표시합니다. 사이드바의 계정 사진에도 같은 색 테두리가 표시됩니다. 색을 바꾸려면 그곳에서 계정을 마우스 오른쪽 버튼으로 클릭하세요.
 settings-inbox-zero = 받은 편지함 비움
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = 해와 달
@@ -713,7 +724,7 @@ settings-account-edit = 계정 편집
 settings-account-nickname = 이름
 settings-account-nickname-detail = 사이드바에 주소 대신 표시됩니다. 보내지지 않습니다.
 settings-account-color = 색상
-settings-account-color-detail = 이 계정을 보는 동안 사이드바의 선택 항목을 이 색으로 표시합니다.
+settings-account-color-detail = 이 계정을 보는 동안 사이드바의 선택 항목을 이 색으로 표시합니다. 화면 모드 설정에서 ‘계정 색상’이 켜져 있으면 이 계정의 이메일에도 표시됩니다.
 settings-account-avatar-color = 아바타 색상
 settings-account-avatar-color-detail = 사진이 없는 곳에서 이니셜 뒤에 표시됩니다. 내 메일에도 적용됩니다.
 settings-inbox-categories = 받은편지함 카테고리
@@ -726,6 +737,7 @@ settings-important-only-important = 중요만.
 settings-mailbox-behaviors = 메일함 동작
 settings-mailbox-behavior = 메일함 동작
 settings-mailbox-archive = 보관함
+settings-mailbox-archive-detail = 완료로 표시한 메일이 이동하는 곳입니다. 사이드바에서 폴더 아래가 아니라 완료로 표시됩니다.
 settings-mailbox-trash = 휴지통
 settings-mailbox-spam = 스팸
 settings-mailbox-sent = 보낸 편지함

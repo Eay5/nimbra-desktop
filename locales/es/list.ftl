@@ -35,6 +35,8 @@ list-trash = Papelera
 list-select = Seleccionar
 list-deselect = Deseleccionar
 list-saving-to-drafts = Guardando en Borradores
+# Tooltip on a draft kept on this computer whose server has not taken it yet.
+list-saved-locally = Guardado localmente, esperando para sincronizar
 list-scheduled-to-send = Envío programado
 list-remind-if-no-reply = Recordarme si no hay respuesta en 3 días
 

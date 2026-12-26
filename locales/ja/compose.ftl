@@ -54,6 +54,8 @@ compose-paste-file-failed = コピーしたファイルを読み込めません�
 compose-status-sending = 送信中…
 compose-status-saving = 保存中…
 compose-status-saved = 下書きに保存しました
+# The draft could not reach its server (offline, or no answer): kept on this computer for now.
+compose-status-saved-locally = ローカルに保存しました
 compose-status-sample = サンプルモード：何も送信されません。
 compose-status-drop = ここにファイルをドロップして添付します。
 compose-discard-draft = 下書きを破棄

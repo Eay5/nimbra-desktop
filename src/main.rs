@@ -99,6 +99,7 @@ mod tally;
 #[cfg(target_os = "windows")]
 mod taskbar;
 mod theme;
+mod theme_json;
 mod toast;
 mod todo;
 mod tooltip;
@@ -272,6 +273,7 @@ static ICONS: &[(&str, &[u8])] = icons![
     "ban",
     "alert",
     "archive",
+    "cloud-off",
     "pulse",
     "eye",
     "lock",
@@ -343,8 +345,8 @@ pub(crate) fn show_main_window(cx: &mut App) {
 }
 
 /// The main window's close button (the desktop's, or the app's own frame's, `csd`). On a
-/// Mac it hides the window, as ⌘W does: the Dock brings it back. Elsewhere it goes to the
-/// tray when there is one (`tray`), still checking for mail, and otherwise quits, the same
+/// Mac it hides the window, as ⌘W does: the Dock brings it back. Elsewhere Nimbra runs on
+/// without it, still checking for mail (`tray::keeps`), or, with that turned off, quits, the same
 /// way as Ctrl+Q (what has to be finished first still is: `Nimbra::finish_before_quit`).
 pub(crate) fn close_main_window(window: &mut gpui::Window, cx: &mut App) {
     if cfg!(target_os = "macos") {
@@ -415,7 +417,7 @@ fn keep_frame(window: &mut gpui::Window, cx: &mut gpui::Context<Nimbra>) {
 /// The keys that stay as they are, whatever is changed in Settings › Shortcuts: Quit, copy,
 /// zoom, Escape, switching account. Every other key is in `shortcuts::TABLE`.
 pub fn fixed_bindings() -> Vec<KeyBinding> {
-    let bindings = vec![
+    let mut bindings = vec![
         // Copies text selected in the reader.
         crate::shortcuts::fixed("secondary-c", input::Copy, Some("Mail")),
         KeyBinding::new("ctrl-c", input::Copy, Some("Mail")),
@@ -457,6 +459,15 @@ pub fn fixed_bindings() -> Vec<KeyBinding> {
         // link box). Its formatting and the composer's keys come from the table.
         KeyBinding::new("escape", gpui::NoAction, Some("Editor")),
     ];
+    // The search panel's switch had ⌥⇥ before it was a shortcut of the table: it stays on a
+    // Mac. Elsewhere Alt+Tab is the system's, and never comes here.
+    if cfg!(target_os = "macos") {
+        bindings.push(KeyBinding::new(
+            "alt-tab",
+            crate::app::SearchAnywhere,
+            Some(crate::shortcuts::FINDER),
+        ));
+    }
     crate::shortcuts::unique(bindings)
 }
 
@@ -507,6 +518,7 @@ fn fixed_name(action: &str) -> SharedString {
         "GoNumber" => t!("shortcuts-fixed-go-number"),
         "GoSpace" => t!("shortcuts-fixed-go-space"),
         "HideWindow" => t!("shortcuts-fixed-hide-window"),
+        "SearchAnywhere" => t!("shortcuts-action-search-anywhere"),
         _ => t!("shortcuts-fixed-other"),
     }
 }
