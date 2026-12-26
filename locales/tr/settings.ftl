@@ -304,7 +304,7 @@ settings-two-line-preview-detail = Konunun altında e-postanın başı, tek sat�
 settings-unread-stand-out = Okunmamış postaları öne çıkar
 settings-unread-stand-out-detail = Okunmamış postalar kalın, okunanlar daha sakin.
 settings-account-colors = Hesap renkleri
-settings-account-colors-detail = Tüm gelen kutuları gibi birden çok hesabın listesinde, her e-postanın solundaki ince bir çubuk hesabının rengini gösterir.
+settings-account-colors-detail = Tüm gelen kutuları gibi birden çok hesabın listesinde, her e-postanın solundaki ince bir çubuk hesabının rengini gösterir. Kenar çubuğunda hesabın resmini aynı renkte bir halka çevreler: rengi değiştirmek için orada hesaba sağ tıklayın.
 settings-inbox-zero = Gelen kutusu sıfır
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Güneş ve ay
@@ -739,7 +739,7 @@ settings-account-edit = Hesabı düzenle
 settings-account-nickname = Ad
 settings-account-nickname-detail = Kenar çubuğunda adres yerine görünür. Asla gönderilmez.
 settings-account-color = Renk
-settings-account-color-detail = Bu hesap gösterilirken kenar çubuğundaki seçimi renklendirir.
+settings-account-color-detail = Bu hesap gösterilirken kenar çubuğundaki seçimi renklendirir. Görünüm ayarlarında Hesap renkleri açıkken e-postalarını da işaretler.
 settings-account-avatar-color = Avatar rengi
 settings-account-avatar-color-detail = Fotoğraf olmayan her yerde baş harflerinizin arkasında, kendi e-postalarınızda da.
 settings-inbox-categories = Gelen kutusu kategorileri

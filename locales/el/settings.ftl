@@ -316,7 +316,7 @@ settings-two-line-preview-detail = Κάτω από το θέμα, η αρχή τ
 settings-unread-stand-out = Ανάδειξη μη αναγνωσμένων email
 settings-unread-stand-out-detail = Τα μη αναγνωσμένα με έντονα, τα αναγνωσμένα πιο διακριτικά.
 settings-account-colors = Χρώματα λογαριασμών
-settings-account-colors-detail = Σε λίστα πολλών λογαριασμών, όπως Όλα τα εισερχόμενα, μια λεπτή μπάρα στα αριστερά κάθε email δείχνει το χρώμα του λογαριασμού του.
+settings-account-colors-detail = Σε λίστα πολλών λογαριασμών, όπως Όλα τα εισερχόμενα, μια λεπτή μπάρα στα αριστερά κάθε email δείχνει το χρώμα του λογαριασμού του. Ένας δακτύλιος στο ίδιο χρώμα περιβάλλει τη φωτογραφία του λογαριασμού στην πλαϊνή στήλη: κάντε δεξί κλικ στον λογαριασμό για να αλλάξετε το χρώμα.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Ήλιος και φεγγάρι
@@ -751,7 +751,7 @@ settings-account-edit = Επεξεργασία λογαριασμού
 settings-account-nickname = Όνομα
 settings-account-nickname-detail = Εμφανίζεται στην πλαϊνή στήλη αντί για τη διεύθυνση. Δεν αποστέλλεται ποτέ.
 settings-account-color = Χρώμα
-settings-account-color-detail = Χρωματίζει την επιλογή στην πλαϊνή στήλη όσο εμφανίζεται αυτός ο λογαριασμός.
+settings-account-color-detail = Χρωματίζει την επιλογή στην πλαϊνή στήλη όσο εμφανίζεται αυτός ο λογαριασμός. Σημειώνει και τα email του όταν είναι ενεργή η ρύθμιση «Χρώματα λογαριασμών» στην εμφάνιση.
 settings-account-avatar-color = Χρώμα avatar
 settings-account-avatar-color-detail = Πίσω από τα αρχικά σας όπου δεν υπάρχει φωτογραφία, και στα δικά σας μηνύματα.
 settings-inbox-categories = Κατηγορίες εισερχομένων

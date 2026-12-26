@@ -332,7 +332,7 @@ settings-two-line-preview-detail = Pod tematem początek wiadomości zajmuje dwa
 settings-unread-stand-out = Wyróżniaj nieprzeczytane wiadomości
 settings-unread-stand-out-detail = Nieprzeczytane pogrubione, przeczytane stonowane.
 settings-account-colors = Kolory kont
-settings-account-colors-detail = Na liście kilku kont, takiej jak Wszystkie odebrane, wąski pasek po lewej stronie każdej wiadomości pokazuje kolor jej konta.
+settings-account-colors-detail = Na liście kilku kont, takiej jak Wszystkie odebrane, wąski pasek po lewej stronie każdej wiadomości pokazuje kolor jej konta. Pierścień w tym samym kolorze otacza zdjęcie konta na pasku bocznym: kliknij tam konto prawym przyciskiem, aby zmienić kolor.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Słońce i księżyc
@@ -792,7 +792,7 @@ settings-account-edit = Edytuj konto
 settings-account-nickname = Nazwa
 settings-account-nickname-detail = Wyświetlana na pasku bocznym zamiast adresu. Nigdy nie jest wysyłana.
 settings-account-color = Kolor
-settings-account-color-detail = Barwi zaznaczenie na pasku bocznym, gdy wyświetlane jest to konto.
+settings-account-color-detail = Barwi zaznaczenie na pasku bocznym, gdy wyświetlane jest to konto. Oznacza też jego wiadomości, gdy opcja Kolory kont w ustawieniach wyglądu jest włączona.
 settings-account-avatar-color = Kolor awatara
 settings-account-avatar-color-detail = Za Twoimi inicjałami wszędzie tam, gdzie nie ma zdjęcia, także w Twojej poczcie.
 settings-inbox-categories = Kategorie odebranych

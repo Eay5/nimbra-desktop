@@ -332,7 +332,7 @@ settings-two-line-preview-detail = Под темой начало письма �
 settings-unread-stand-out = Выделять непрочитанные письма
 settings-unread-stand-out-detail = Непрочитанные письма жирным, прочитанные приглушённо.
 settings-account-colors = Цвета аккаунтов
-settings-account-colors-detail = В списке нескольких аккаунтов, например во «Все входящие», узкая полоса слева от каждого письма показывает цвет его аккаунта.
+settings-account-colors-detail = В списке нескольких аккаунтов, например во «Все входящие», узкая полоса слева от каждого письма показывает цвет его аккаунта. Кольцо того же цвета окружает фото аккаунта на боковой панели: чтобы изменить цвет, щёлкните аккаунт правой кнопкой мыши.
 settings-inbox-zero = Пустые входящие
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Солнце и луна
@@ -788,7 +788,7 @@ settings-account-edit = Изменить аккаунт
 settings-account-nickname = Название
 settings-account-nickname-detail = Показывается на боковой панели вместо адреса. Никогда не отправляется.
 settings-account-color = Цвет
-settings-account-color-detail = Окрашивает выделение на боковой панели, пока показан этот аккаунт.
+settings-account-color-detail = Окрашивает выделение на боковой панели, пока показан этот аккаунт. Также отмечает его письма, когда в настройках оформления включены «Цвета аккаунтов».
 settings-account-avatar-color = Цвет аватара
 settings-account-avatar-color-detail = Фон ваших инициалов везде, где нет фото, и в ваших письмах тоже.
 settings-inbox-categories = Категории входящих

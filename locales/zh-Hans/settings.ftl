@@ -299,7 +299,7 @@ settings-two-line-preview-detail = 在主题下方，邮件开头以一行的高
 settings-unread-stand-out = 突出显示未读邮件
 settings-unread-stand-out-detail = 未读邮件以粗体显示，已读邮件更淡。
 settings-account-colors = 账户颜色
-settings-account-colors-detail = 在多个账户的列表中（如所有收件箱），每封邮件左侧的细条显示其账户的颜色。
+settings-account-colors-detail = 在多个账户的列表中（如所有收件箱），每封邮件左侧的细条显示其账户的颜色。侧边栏中账户的照片也会围上同色圆环：在那里右键点按账户即可更改颜色。
 settings-inbox-zero = 收件箱清空
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = 太阳和月亮
@@ -728,7 +728,7 @@ settings-account-edit = 编辑账户
 settings-account-nickname = 名称
 settings-account-nickname-detail = 在侧边栏中代替地址显示。不会被发送。
 settings-account-color = 颜色
-settings-account-color-detail = 显示此账户时，用此颜色标示侧边栏中的选中项。
+settings-account-color-detail = 显示此账户时，用此颜色标示侧边栏中的选中项。在外观中打开“账户颜色”后，也会标示此账户的邮件。
 settings-account-avatar-color = 头像颜色
 settings-account-avatar-color-detail = 没有照片时显示在你的姓名首字母后面，你的邮件中也是如此。
 settings-inbox-categories = 收件箱类别

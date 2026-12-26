@@ -299,7 +299,7 @@ settings-two-line-preview-detail = 件名の下に、メールの冒頭を1行�
 settings-unread-stand-out = 未読メールを目立たせる
 settings-unread-stand-out-detail = 未読メールを太字に、既読メールを控えめにします。
 settings-account-colors = アカウントの色
-settings-account-colors-detail = 「すべての受信ボックス」など複数アカウントの一覧で、各メールの左に細いバーでアカウントの色を表示します。
+settings-account-colors-detail = 「すべての受信ボックス」など複数アカウントの一覧で、各メールの左に細いバーでアカウントの色を表示します。サイドバーのアカウントの写真も同じ色の輪で囲みます。色を変えるには、そこでアカウントを右クリックします。
 settings-inbox-zero = インボックスゼロ
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = 太陽と月
@@ -724,7 +724,7 @@ settings-account-edit = アカウントを編集
 settings-account-nickname = 名前
 settings-account-nickname-detail = サイドバーでアドレスの代わりに表示されます。送信されることはありません。
 settings-account-color = カラー
-settings-account-color-detail = このアカウントの表示中、サイドバーの選択をこの色で示します。
+settings-account-color-detail = このアカウントの表示中、サイドバーの選択をこの色で示します。外観の「アカウントの色」がオンのときは、このアカウントのメールにもこの色が付きます。
 settings-account-avatar-color = アバターの色
 settings-account-avatar-color-detail = 写真がない場所でイニシャルの背景に使われます。自分のメールにも反映されます。
 settings-inbox-categories = 受信トレイのカテゴリ

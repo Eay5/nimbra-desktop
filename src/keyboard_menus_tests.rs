@@ -199,6 +199,91 @@ fn shift_f10_on_a_folder_opens_its_menu_with_move_up_and_down() {
 }
 
 #[test]
+fn shift_f10_on_an_account_opens_its_colours_and_its_page() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = [
+        server_with("me@example.com", "t1"),
+        server_with("work@example.com", "t2"),
+    ];
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &servers);
+    cx.simulate_keystrokes("left");
+    cx.run_until_parked();
+    // On the account that is not the one shown.
+    let id = nimbra.update(cx, |nimbra, cx| {
+        let id = (nimbra.settings.accounts.iter())
+            .map(|a| a.id.clone())
+            .find(|id| *id != nimbra.account_id)
+            .expect("the other account");
+        let rows = nimbra.sidebar_now().rows();
+        nimbra.sidebar_cursor = rows
+            .iter()
+            .position(|r| *r == SidebarRow::Account(id.clone()))
+            .expect("its row");
+        cx.notify();
+        id
+    });
+    cx.run_until_parked();
+    cx.simulate_keystrokes("shift-f10");
+    cx.run_until_parked();
+    let (menu, items, active) = open_menu(&nimbra, cx).expect("the account's menu");
+    assert!(menu == Menu::Account);
+    assert_eq!(active, Some(0));
+    assert_eq!(
+        items,
+        [t!("settings-account-color"), t!("settings-account-edit")]
+    );
+    // At its row, not at the window's middle.
+    let row = placed(Keyed::Account(crate::glide::key_of(&id))).expect("the row was drawn");
+    assert_eq!(
+        nimbra.read_with(cx, |n, _| n.menu_at),
+        design(gpui::point(row.left() + gpui::px(12.), row.bottom()))
+    );
+    // → takes the first colour, for that account alone, and the menu stays open.
+    let keys = menu_keys(&nimbra, cx);
+    cx.cx.simulate_keystrokes(keys, "right");
+    cx.run_until_parked();
+    let first = nimbra_core::label_colors::PALETTE[0].1;
+    nimbra.read_with(cx, |n, _| {
+        for account in &n.settings.accounts {
+            let picked = (account.id == id).then_some(first);
+            assert_eq!(account.color.as_deref(), picked, "{}", account.id);
+        }
+    });
+    assert!(open_menu(&nimbra, cx).is_some());
+    // ← gives the automatic one back.
+    cx.cx.simulate_keystrokes(keys, "left");
+    cx.run_until_parked();
+    nimbra.read_with(cx, |n, _| {
+        assert!(n.settings.accounts.iter().all(|a| a.color.is_none()));
+    });
+    // Edit account opens Settings.
+    cx.cx.simulate_keystrokes(keys, "down enter");
+    cx.run_until_parked();
+    assert!(open_menu(&nimbra, cx).is_none());
+    assert!(nimbra.read_with(cx, |n, _| n.settings_window.is_some()));
+}
+
+#[test]
+fn an_accounts_ring_is_its_bars_colour_and_shows_only_with_account_colors_on() {
+    let mut app = gpui::TestAppContext::single();
+    let servers = [
+        server_with("me@example.com", "t1"),
+        server_with("work@example.com", "t2"),
+    ];
+    let (_one, _, nimbra, cx) = launched_with(&mut app, &servers);
+    nimbra.update(cx, |n, cx| {
+        let ids: Vec<String> = n.settings.accounts.iter().map(|a| a.id.clone()).collect();
+        n.look.account_colors = false;
+        assert_eq!(n.account_ring(&ids[0]), None);
+        n.look.account_colors = true;
+        let automatic = n.account_ring(&ids[0]);
+        assert!(automatic.is_some() && automatic != n.account_ring(&ids[1]));
+        n.set_account_color(&ids[0], Some("#a479e2"), cx);
+        assert_eq!(n.account_ring(&ids[0]), crate::theme::hex_color("#a479e2"));
+    });
+}
+
+#[test]
 fn alt_arrows_move_a_folder_and_the_keys_go_with_it() {
     let mut app = gpui::TestAppContext::single();
     let fake = Fake::new("me@example.com");

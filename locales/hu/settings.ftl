@@ -304,7 +304,7 @@ settings-two-line-preview-detail = A tárgy alatt az e-mail eleje két sort fogl
 settings-unread-stand-out = Olvasatlan levelek kiemelése
 settings-unread-stand-out-detail = Olvasatlan levelek félkövéren, olvasottak visszafogottabban.
 settings-account-colors = Fiókszínek
-settings-account-colors-detail = Több fiók listájában, például az Összes bejövőben, minden levél bal oldalán egy keskeny sáv mutatja a fiókja színét.
+settings-account-colors-detail = Több fiók listájában, például az Összes bejövőben, minden levél bal oldalán egy keskeny sáv mutatja a fiókja színét. A fiók képét az oldalsávon ugyanilyen színű gyűrű veszi körül: a szín módosításához kattintson ott jobb gombbal a fiókra.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Nap és hold
@@ -739,7 +739,7 @@ settings-account-edit = Fiók szerkesztése
 settings-account-nickname = Név
 settings-account-nickname-detail = A címe helyett ez látszik az oldalsávon. Soha nem kerül elküldésre.
 settings-account-color = Szín
-settings-account-color-detail = Ezzel a színnel jelöli a kijelölést az oldalsávon, amíg ez a fiók látható.
+settings-account-color-detail = Ezzel a színnel jelöli a kijelölést az oldalsávon, amíg ez a fiók látható. A fiók leveleit is jelöli, ha a megjelenés beállításai között a Fiókszínek be van kapcsolva.
 settings-account-avatar-color = Avatar színe
 settings-account-avatar-color-detail = A monogramod mögött mindenhol, ahol nincs fénykép, a saját leveleiden is.
 settings-inbox-categories = Beérkezett kategóriák

@@ -316,7 +316,7 @@ settings-two-line-preview-detail = Sotto l’oggetto, l’inizio dell’email oc
 settings-unread-stand-out = Metti in risalto la posta non letta
 settings-unread-stand-out-detail = Posta non letta in grassetto, quella letta più discreta.
 settings-account-colors = Colori degli account
-settings-account-colors-detail = In un elenco di più account, come Tutta la posta in arrivo, una sottile barra a sinistra di ogni email mostra il colore del suo account.
+settings-account-colors-detail = In un elenco di più account, come Tutta la posta in arrivo, una sottile barra a sinistra di ogni email mostra il colore del suo account. Un anello dello stesso colore circonda la foto dell’account nella barra laterale: fai clic destro sull’account per cambiarne il colore.
 settings-inbox-zero = Inbox zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Sole e luna
@@ -758,7 +758,7 @@ settings-account-edit = Modifica account
 settings-account-nickname = Nome
 settings-account-nickname-detail = Mostrato nella barra laterale al posto dell’indirizzo. Mai inviato.
 settings-account-color = Colore
-settings-account-color-detail = Colora la selezione nella barra laterale mentre è mostrato questo account.
+settings-account-color-detail = Colora la selezione nella barra laterale mentre è mostrato questo account. Contrassegna anche le sue email quando Colori degli account è attivo, in Aspetto.
 settings-account-avatar-color = Colore avatar
 settings-account-avatar-color-detail = Dietro le tue iniziali ovunque non ci sia una foto, anche nella tua posta.
 settings-inbox-categories = Categorie della posta in arrivo

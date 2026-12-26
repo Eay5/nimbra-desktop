@@ -1988,6 +1988,20 @@ impl Nimbra {
         }
     }
 
+    /// Colours account `id` `color`; None gives back the automatic one.
+    pub(super) fn set_account_color(
+        &mut self,
+        id: &str,
+        color: Option<&str>,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(account) = self.settings.accounts.iter_mut().find(|a| a.id == id) {
+            account.set_color(color);
+            self.save_settings(cx);
+            cx.notify();
+        }
+    }
+
     /// Settings › Accounts › Make default.
     pub(super) fn set_default_account(&mut self, id: String, cx: &mut Context<Self>) {
         if !self.settings.on_accounts().any(|a| a.id == id) {

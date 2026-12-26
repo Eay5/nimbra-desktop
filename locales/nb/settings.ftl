@@ -316,7 +316,7 @@ settings-two-line-preview-detail = Under emnet tar starten av e-posten to linjer
 settings-unread-stand-out = La uleste e-poster skille seg ut
 settings-unread-stand-out-detail = Uleste e-poster i fet skrift, leste mer dempet.
 settings-account-colors = Kontofarger
-settings-account-colors-detail = I en liste med flere kontoer, som Alle innbokser, viser en smal stolpe til venstre for hver e-post kontoens farge.
+settings-account-colors-detail = I en liste med flere kontoer, som Alle innbokser, viser en smal stolpe til venstre for hver e-post kontoens farge. En ring i samme farge omgir kontoens bilde i sidepanelet: høyreklikk på kontoen der for å endre fargen.
 settings-inbox-zero = Tom innboks
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Sol og måne
@@ -751,7 +751,7 @@ settings-account-edit = Rediger konto
 settings-account-nickname = Navn
 settings-account-nickname-detail = Vises i sidepanelet i stedet for adressen. Sendes aldri.
 settings-account-color = Farge
-settings-account-color-detail = Farger det valgte i sidepanelet mens denne kontoen vises.
+settings-account-color-detail = Farger det valgte i sidepanelet mens denne kontoen vises. Merker også e-postene når Kontofarger er på, under Utseende.
 settings-account-avatar-color = Avatarfarge
 settings-account-avatar-color-detail = Bak initialene dine overalt der det ikke er bilde, også på e-posten din.
 settings-inbox-categories = Innbokskategorier

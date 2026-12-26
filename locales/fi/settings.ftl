@@ -316,7 +316,7 @@ settings-two-line-preview-detail = Aiheen alla viestin alku vie kaksi riviä yhd
 settings-unread-stand-out = Korosta lukemattomat viestit
 settings-unread-stand-out-detail = Lukemattomat viestit lihavoituna, luetut hillitymmin.
 settings-account-colors = Tilien värit
-settings-account-colors-detail = Usean tilin listassa, kuten Kaikki saapuneet, kapea palkki kunkin viestin vasemmalla näyttää sen tilin värin.
+settings-account-colors-detail = Usean tilin listassa, kuten Kaikki saapuneet, kapea palkki kunkin viestin vasemmalla näyttää sen tilin värin. Samanvärinen rengas ympäröi tilin kuvaa sivupalkissa: vaihda väri napsauttamalla tiliä siellä hiiren oikealla painikkeella.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Aurinko ja kuu
@@ -751,7 +751,7 @@ settings-account-edit = Muokkaa tiliä
 settings-account-nickname = Nimi
 settings-account-nickname-detail = Näkyy sivupalkissa osoitteen sijaan. Ei lähde koskaan viestien mukana.
 settings-account-color = Väri
-settings-account-color-detail = Värittää sivupalkin valinnan, kun tämä tili on näkyvissä.
+settings-account-color-detail = Värittää sivupalkin valinnan, kun tämä tili on näkyvissä. Merkitsee myös tilin viestit, kun Tilien värit on käytössä Ulkoasu-asetuksissa.
 settings-account-avatar-color = Avatarin väri
 settings-account-avatar-color-detail = Nimikirjaintesi taustalla aina, kun kuvaa ei ole, myös omissa viesteissäsi.
 settings-inbox-categories = Saapuneiden luokat

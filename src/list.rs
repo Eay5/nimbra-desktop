@@ -961,6 +961,15 @@ impl Nimbra {
         crate::theme::hex_color(self.account_color(self.account_of(mail))?)
     }
 
+    /// The ring around account `id`'s face in the sidebar, in the colour of its bar in the
+    /// list (`account_stripe`), so the bars can be read. Only with account colours on.
+    pub(super) fn account_ring(&self, id: &str) -> Option<Hsla> {
+        if !self.look.account_colors {
+            return None;
+        }
+        crate::theme::hex_color(self.account_color(id)?)
+    }
+
     /// The colour an account is told apart by (`#rrggbb`): the one chosen for it, or else one
     /// of the palette's that no account chose (`stripe_hex`).
     pub(super) fn account_color(&self, id: &str) -> Option<&str> {
@@ -975,7 +984,7 @@ impl Nimbra {
             .accounts
             .iter()
             .position(|account| account.id == id)?;
-        stripe_hex(&chosen, index, nimbra_core::label_colors::PALETTE)
+        stripe_hex(&chosen, index, AUTOMATIC)
     }
 
     /// Row `i`, `striped` when it is every other one of a striped list; `spoken`, its place
@@ -3430,13 +3439,28 @@ pub(super) const LINE_GAP: f32 = 5.;
 pub(super) const PREVIEW_GAP: f32 = 3.;
 /// The least room above and below a row's lines, however large its text.
 const TIGHT_PAD: f32 = 5.;
+/// The colours accounts that chose none take, in turn: `label_colors::PALETTE`'s, ordered so
+/// that the first few are easy to tell apart (its own order puts green beside mint).
+const AUTOMATIC: &[&str] = &[
+    "#fb4c2f", // Red
+    "#4a86e8", // Blue
+    "#fad165", // Yellow
+    "#16a766", // Green
+    "#a479e2", // Purple
+    "#ffad47", // Orange
+    "#2da2bb", // Teal
+    "#f691b3", // Pink
+    "#43d692", // Mint
+    "#999999", // Gray
+];
+
 /// The account colour (as hex) of the account at `index`, given every account's chosen
 /// colour in sidebar order: its own, or else the `palette`'s colours no account chose, in
 /// turn for the accounts that chose none, so no two bars look alike while colours last.
 fn stripe_hex<'a>(
     chosen: &[Option<&'a str>],
     index: usize,
-    palette: &[(&'a str, &'a str)],
+    palette: &[&'a str],
 ) -> Option<&'a str> {
     let valid = |hex: &str| crate::theme::hex_color(hex).is_some();
     if let Some(own) = chosen.get(index)?.filter(|hex| valid(hex)) {
@@ -3448,19 +3472,19 @@ fn stripe_hex<'a>(
             .flatten()
             .any(|own| own.eq_ignore_ascii_case(hex))
     };
-    let free = palette.iter().filter(|(_, hex)| !taken(hex)).count();
+    let free = palette.iter().filter(|hex| !taken(hex)).count();
     let nth = chosen[..index]
         .iter()
         .filter(|own| !own.is_some_and(valid))
         .count();
     if free == 0 {
-        return palette.get(nth % palette.len().max(1)).map(|(_, hex)| *hex);
+        return palette.get(nth % palette.len().max(1)).copied();
     }
     palette
         .iter()
-        .filter(|(_, hex)| !taken(hex))
+        .filter(|hex| !taken(hex))
         .nth(nth % free)
-        .map(|(_, hex)| *hex)
+        .copied()
 }
 
 /// How many of a row's labels, `lengths` long (in characters, padding counted), fit in
@@ -5007,11 +5031,7 @@ mod tests {
 
     #[test]
     fn account_bars_use_the_chosen_colour_else_a_free_one() {
-        let palette = [
-            ("red", "#aa0000"),
-            ("green", "#00aa00"),
-            ("blue", "#0000aa"),
-        ];
+        let palette = ["#aa0000", "#00aa00", "#0000aa"];
         // Its own colour first.
         assert_eq!(
             stripe_hex(&[Some("#123456"), None], 0, &palette),
@@ -5035,6 +5055,19 @@ mod tests {
         assert_eq!(stripe_hex(&all, 3, &palette), Some("#aa0000"));
         // No such account: no bar.
         assert_eq!(stripe_hex(&[None], 4, &palette), None);
+    }
+
+    #[test]
+    fn automatic_account_colours_are_the_palettes_each_once() {
+        let sorted = |mut hexes: Vec<&'static str>| {
+            hexes.sort_unstable();
+            hexes
+        };
+        let palette = nimbra_core::label_colors::PALETTE.iter();
+        assert_eq!(
+            sorted(AUTOMATIC.to_vec()),
+            sorted(palette.map(|(_, hex)| *hex).collect())
+        );
     }
 
     #[test]

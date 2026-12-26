@@ -7152,13 +7152,9 @@ impl SettingsWindow {
                 {
                     let id = account.id.clone();
                     move |this, color, cx| {
-                        let id = id.clone();
-                        this.set(cx, move |n| {
-                            if let Some(entry) = n.settings.accounts.iter_mut().find(|a| a.id == id)
-                            {
-                                entry.set_color(color);
-                            }
-                        });
+                        this.owner
+                            .update(cx, |n, cx| n.set_account_color(&id, color, cx));
+                        cx.notify();
                     }
                 },
             ),

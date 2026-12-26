@@ -319,7 +319,7 @@ settings-two-line-preview-detail = Under the subject, the start of the email tak
 settings-unread-stand-out = Make unread mail stand out
 settings-unread-stand-out-detail = Unread mail in bold, read mail quieter.
 settings-account-colors = Account colors
-settings-account-colors-detail = In a list of several accounts, such as All inboxes, a thin bar in each account’s color runs down the left of its emails.
+settings-account-colors-detail = In a list of several accounts, such as All inboxes, a thin bar in each account’s color runs down the left of its emails. A ring in the same color goes around the account’s picture in the sidebar: right-click the account there to change its color.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Sun and moon
@@ -772,7 +772,7 @@ settings-account-edit = Edit account
 settings-account-nickname = Name
 settings-account-nickname-detail = Shown in the sidebar instead of the address. Never sent.
 settings-account-color = Color
-settings-account-color-detail = Tints what is selected in the sidebar while this account is shown.
+settings-account-color-detail = Tints what is selected in the sidebar while this account is shown. Also marks its emails when Account colors is on, in Appearance.
 settings-account-avatar-color = Avatar color
 settings-account-avatar-color-detail = Behind your initials wherever there is no photo, on your mail too.
 # A picker on each account's page. Gmail's categories are its own; another account's inbox is sorted on this device.

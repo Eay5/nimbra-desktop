@@ -232,6 +232,7 @@ actions-menu-appearance = Aspetto
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Azioni della conversazione
 actions-menu-mailbox-a11y = Azioni della casella
+actions-menu-account-a11y = Azioni dell’account
 actions-menu-label-a11y = Azioni dell’etichetta
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Mese precedente

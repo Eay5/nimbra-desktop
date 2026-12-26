@@ -232,6 +232,7 @@ actions-menu-appearance = Megjelenés
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = Beszélgetés műveletei
 actions-menu-mailbox-a11y = Postafiók műveletei
+actions-menu-account-a11y = Fiók műveletei
 actions-menu-label-a11y = Címke műveletei
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = Előző hónap

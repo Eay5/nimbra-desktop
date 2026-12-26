@@ -1822,6 +1822,8 @@ pub struct Nimbra {
     /// The message (its key) a message's own menu was opened for: a message that comes
     /// while it is open moves the others (`menu_message_at`).
     menu_message: Option<String>,
+    /// The account (its id) the sidebar's account menu was opened for (`Menu::Account`).
+    menu_account: String,
     palette_for: Option<MeantFor>,
     label_for: Option<MeantFor>,
     /// Those threads go into it rather than only taking it (made from Move to).
@@ -2778,6 +2780,7 @@ impl Nimbra {
             address_room: Default::default(),
             menu_for: None,
             menu_message: None,
+            menu_account: String::new(),
             palette_for: None,
             label_for: None,
             label_moves: false,

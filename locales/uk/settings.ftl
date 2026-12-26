@@ -332,7 +332,7 @@ settings-two-line-preview-detail = Під темою початок листа �
 settings-unread-stand-out = Виділяти непрочитані листи
 settings-unread-stand-out-detail = Непрочитані листи жирним, прочитані приглушено.
 settings-account-colors = Кольори облікових записів
-settings-account-colors-detail = У списку кількох облікових записів, як-от «Усі вхідні», вузька смуга ліворуч від кожного листа показує колір його облікового запису.
+settings-account-colors-detail = У списку кількох облікових записів, як-от «Усі вхідні», вузька смуга ліворуч від кожного листа показує колір його облікового запису. Кільце того самого кольору оточує фото облікового запису на бічній панелі: щоб змінити колір, клацніть обліковий запис правою кнопкою миші.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Сонце й місяць
@@ -791,7 +791,7 @@ settings-account-edit = Змінити обліковий запис
 settings-account-nickname = Назва
 settings-account-nickname-detail = Показується на бічній панелі замість адреси. Ніколи не надсилається.
 settings-account-color = Колір
-settings-account-color-detail = Забарвлює виділення на бічній панелі, поки показано цей обліковий запис.
+settings-account-color-detail = Забарвлює виділення на бічній панелі, поки показано цей обліковий запис. Також позначає його листи, коли в налаштуваннях оформлення ввімкнено «Кольори облікових записів».
 settings-account-avatar-color = Колір аватара
 settings-account-avatar-color-detail = Фон ваших ініціалів усюди, де немає фото, і у ваших листах теж.
 settings-inbox-categories = Категорії вхідних

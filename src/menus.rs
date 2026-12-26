@@ -173,6 +173,7 @@ impl Menu {
             Menu::Ai(_) => t!("settings-ai-on"),
             Menu::Queue => t!("queue-title"),
             Menu::AvatarColor(_) => t!("actions-menu-avatar-color"),
+            Menu::Account => t!("actions-menu-account-a11y"),
             Menu::Category(_) => t!("actions-menu-always-show-in"),
         }
     }
@@ -228,6 +229,9 @@ pub(super) enum Menu {
     /// The colours for the initials of a message's sender, from a click on their avatar
     /// in the reader (`set_avatar_color`), by the message's place as `Message`'s.
     AvatarColor(usize),
+    /// The right-click menu of an account in the sidebar: its colour, or its page in
+    /// Settings (`menu_account` says which).
+    Account,
     /// Automatic or a inbox category for a message's sender, from its ⋯
     /// (`choose_category`), by the message's place as `Message`'s.
     Category(usize),
@@ -551,6 +555,38 @@ pub(super) fn account_face(
     }
 }
 
+/// An account's face as `account_face`, in the same room, inside a ring of the account's
+/// `color` when it has one to show (`Nimbra::account_ring`).
+pub(super) fn ringed_face(
+    initials: &str,
+    email: &str,
+    photo: Option<&Arc<gpui::Image>>,
+    size: f32,
+    color: Option<Hsla>,
+) -> AnyElement {
+    let Some(color) = color else {
+        return account_face(initials, email, photo, size);
+    };
+    div()
+        .relative()
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(dp(size))
+        // A point past the face's own edge, so the photo inside stays large enough.
+        .child(
+            div()
+                .absolute()
+                .inset(dp(-1.))
+                .rounded_full()
+                .border(dp(2.))
+                .border_color(color),
+        )
+        .child(account_face(initials, email, photo, size - 4.))
+        .into_any_element()
+}
+
 /// An account pill, as Search's row of accounts draws them: its face (an account's photo,
 /// or `every_accounts_face`) and its label, on surface/selected while picked. The caller
 /// adds what a click does.
@@ -812,8 +848,9 @@ pub(super) struct MenuPopup {
     /// A message's menu: the row with the light and dark switch (`toggle_light`), and
     /// whether its email is light.
     pub(super) switch: Option<(usize, bool)>,
-    /// A message's menu: the row of colours for its sender's initials (`set_avatar_color`),
-    /// the one picked (None: the automatic one), and the swatches' sideways scroll.
+    /// The row of colours, for a sender's initials (`set_avatar_color`) or an account
+    /// (`set_account_color`): its place, the one picked (None: the automatic one), and the
+    /// swatches' sideways scroll.
     pub(super) colors: Option<(usize, Option<String>, crate::side_scroll::SideScroll)>,
     /// Opened beside a row's menu, as its submenu (`Nimbra::row_sub`).
     pub(super) sub: bool,
@@ -2142,9 +2179,9 @@ impl MenuPopup {
 }
 
 impl MenuPopup {
-    /// The colours for a sender's initials, as a Space's menu has them: a heading, then the
-    /// automatic one and each of `label_colors::PALETTE`, scrolling sideways. A click picks
-    /// one; the menu stays open.
+    /// The colours for a sender's initials or an account, as a Space's menu has them: a
+    /// heading, then the automatic one and each of `label_colors::PALETTE`, scrolling
+    /// sideways. A click picks one; the menu stays open.
     fn color_row(
         &self,
         index: usize,
@@ -2183,10 +2220,16 @@ impl MenuPopup {
         )
         .mx(dp(-edge));
         let (_, label, _) = &self.items[index];
+        // Beside other items, the keys show when they are on it.
+        let lit = self.active == Some(index) && self.items.len() > 1;
         div()
             .id(("menu-item", index))
             .role(gpui::Role::RadioGroup)
             .aria_label(label.clone())
+            .when(lit, |d| d.bg(t.hover).aria_active_descendant())
+            .when(lit && crate::ui::keyboard_focus(), |d| {
+                d.relative().child(crate::ui::focus_edge(t, 8.))
+            })
             .flex()
             .flex_none()
             .flex_col()
@@ -2223,21 +2266,27 @@ impl MenuPopup {
         self.pick_color(hex, cx);
     }
 
-    /// `hex` (None: the automatic colour) for the sender of the message the menu is for.
+    /// `hex` (None: the automatic colour) for the sender of the message, or the account, the
+    /// menu is for.
     fn pick_color(&mut self, hex: Option<String>, cx: &mut Context<Self>) {
-        let Menu::AvatarColor(at) = self.menu else {
-            return;
-        };
+        let menu = self.menu;
         let Some((_, picked, side)) = &mut self.colors else {
             return;
         };
         side.reveal(super::space_menu::swatch_index(hex.as_deref()));
         *picked = hex.clone();
         self.owner
-            .update(cx, |owner, cx| {
-                if let Some(at) = owner.menu_message_at(at) {
-                    owner.set_avatar_color(at, hex.as_deref(), cx);
+            .update(cx, |owner, cx| match menu {
+                Menu::AvatarColor(at) => {
+                    if let Some(at) = owner.menu_message_at(at) {
+                        owner.set_avatar_color(at, hex.as_deref(), cx);
+                    }
                 }
+                Menu::Account => {
+                    let id = owner.menu_account.clone();
+                    owner.set_account_color(&id, hex.as_deref(), cx);
+                }
+                _ => {}
             })
             .ok();
         cx.notify();
@@ -3129,6 +3178,17 @@ impl Nimbra {
                 colors = Some((0, self.avatar_color_at(at), Default::default()));
                 vec![("palette", t!("actions-menu-avatar-color"), t.text2)]
             }
+            // Its colours, then its page in Settings.
+            Menu::Account => {
+                let picked = self
+                    .account_ref(&self.menu_account)
+                    .and_then(|account| account.color.clone());
+                colors = Some((0, picked, Default::default()));
+                vec![
+                    ("palette", t!("settings-account-color"), t.text2),
+                    ("pencil", t!("settings-account-edit"), t.text2),
+                ]
+            }
             Menu::Message(index) => {
                 let menu = self.message_menu(index);
                 self.message_actions = menu.iter().map(|(action, _, _)| *action).collect();
@@ -3459,6 +3519,7 @@ impl Nimbra {
             | Menu::Label(_)
             | Menu::EveryLabel(_)
             | Menu::Mailbox(_)
+            | Menu::Account
             | Menu::Hidden(_)
             | Menu::Signature
             | Menu::Answer
@@ -4380,6 +4441,7 @@ impl Nimbra {
                     self.run_side_action(menu, action, cx);
                 }
             }
+            (Menu::Account, 1) => self.open_account_page(self.menu_account.clone(), cx),
             (Menu::MoveTo, index) if index == self.move_targets.len() => {
                 self.open_new_label(true, cx)
             }
@@ -4568,7 +4630,7 @@ impl Nimbra {
             }
             // Actions has no items: its rows have buttons of their own; nor the colours,
             // whose swatches pick (`MenuPopup::pick_color`).
-            (Menu::Queue | Menu::AvatarColor(_), _) => {}
+            (Menu::Queue | Menu::AvatarColor(_) | Menu::Account, _) => {}
         }
     }
 
@@ -5505,6 +5567,7 @@ impl Nimbra {
             | Menu::Email
             | Menu::Ai(_)
             | Menu::Mailbox(_)
+            | Menu::Account
             | Menu::Hidden(_)
             | Menu::Queue
             | Menu::AvatarColor(_) => {

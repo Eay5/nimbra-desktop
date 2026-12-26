@@ -319,7 +319,7 @@ settings-two-line-preview-detail = Nën subjekt, fillimi i mesazhit zë dy rresh
 settings-unread-stand-out = Bëji të dallohen mesazhet e palexuara
 settings-unread-stand-out-detail = Mesazhet e palexuara me shkronja të trasha, të lexuarat më të qeta.
 settings-account-colors = Ngjyrat e llogarive
-settings-account-colors-detail = Në një listë me disa llogari, si Të gjitha kutitë hyrëse, një shirit i hollë në të majtë të çdo mesazhi tregon ngjyrën e llogarisë së tij.
+settings-account-colors-detail = Në një listë me disa llogari, si Të gjitha kutitë hyrëse, një shirit i hollë në të majtë të çdo mesazhi tregon ngjyrën e llogarisë së tij. Një unazë me të njëjtën ngjyrë rrethon foton e llogarisë në shiritin anësor: klikoni me të djathtën mbi llogarinë për t’ia ndryshuar ngjyrën.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Dielli dhe hëna
@@ -754,7 +754,7 @@ settings-account-edit = Ndrysho llogarinë
 settings-account-nickname = Emri
 settings-account-nickname-detail = Shfaqet në shiritin anësor në vend të adresës. Nuk dërgohet kurrë.
 settings-account-color = Ngjyra
-settings-account-color-detail = Ngjyros përzgjedhjen në shiritin anësor sa kohë shfaqet kjo llogari.
+settings-account-color-detail = Ngjyros përzgjedhjen në shiritin anësor sa kohë shfaqet kjo llogari. Shënon edhe mesazhet e saj kur Ngjyrat e llogarive është aktiv, te Pamja.
 settings-account-avatar-color = Ngjyra e avatarit
 settings-account-avatar-color-detail = Pas inicialeve tuaja kudo ku nuk ka foto, edhe në postën tuaj.
 settings-inbox-categories = Kategoritë e kutisë hyrëse

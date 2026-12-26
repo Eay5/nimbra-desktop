@@ -340,7 +340,7 @@ settings-two-line-preview-detail = Pod předmětem zabírá začátek e-mailu dv
 settings-unread-stand-out = Zvýraznit nepřečtené e-maily
 settings-unread-stand-out-detail = Nepřečtené e-maily tučně, přečtené tlumeněji.
 settings-account-colors = Barvy účtů
-settings-account-colors-detail = V seznamu více účtů, například Všechny doručené, ukazuje úzký pruh vlevo od každého e-mailu barvu jeho účtu.
+settings-account-colors-detail = V seznamu více účtů, například Všechny doručené, ukazuje úzký pruh vlevo od každého e-mailu barvu jeho účtu. Kroužek ve stejné barvě obklopuje obrázek účtu v postranním panelu: barvu změníte kliknutím pravým tlačítkem na účet.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Slunce a měsíc
@@ -829,7 +829,7 @@ settings-account-edit = Upravit účet
 settings-account-nickname = Název
 settings-account-nickname-detail = Zobrazuje se v postranním panelu místo adresy. Nikdy se neodesílá.
 settings-account-color = Barva
-settings-account-color-detail = Obarví výběr v postranním panelu, když je zobrazen tento účet.
+settings-account-color-detail = Obarví výběr v postranním panelu, když je zobrazen tento účet. Označí i jeho e-maily, když je v nastavení vzhledu zapnuto Barvy účtů.
 settings-account-avatar-color = Barva avataru
 settings-account-avatar-color-detail = Za vašimi iniciálami všude, kde chybí fotka, i u vaší pošty.
 settings-inbox-categories = Kategorie doručené pošty

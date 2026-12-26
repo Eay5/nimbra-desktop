@@ -1,5 +1,11 @@
 # Nimbra changelog
 
+## [Unreleased]
+
+### Changed
+
+- **See which account each color belongs to.** With Account colors on, each account's picture in the sidebar has a ring in the color of its emails' bar. Right-click an account to change its color or edit it. Automatic colors now come in an order that is easier to tell apart, so an account you chose no color for may change once. Thanks, [corentinclichy](https://github.com/corentinclichy).
+
 ## [0.1.87] - 2026-12-26
 
 ### New

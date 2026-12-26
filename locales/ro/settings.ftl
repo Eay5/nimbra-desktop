@@ -324,7 +324,7 @@ settings-two-line-preview-detail = Sub subiect, începutul e-mailului ocupă dou
 settings-unread-stand-out = Evidențiază e-mailurile necitite
 settings-unread-stand-out-detail = E-mailurile necitite îngroșate, cele citite mai discrete.
 settings-account-colors = Culorile conturilor
-settings-account-colors-detail = Într-o listă cu mai multe conturi, precum Toate inboxurile, o bară subțire în stânga fiecărui e-mail arată culoarea contului său.
+settings-account-colors-detail = Într-o listă cu mai multe conturi, precum Toate inboxurile, o bară subțire în stânga fiecărui e-mail arată culoarea contului său. Un inel de aceeași culoare înconjoară fotografia contului în bara laterală: faceți clic dreapta pe cont pentru a-i schimba culoarea.
 settings-inbox-zero = Inbox zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Soare și lună
@@ -769,7 +769,7 @@ settings-account-edit = Editați contul
 settings-account-nickname = Nume
 settings-account-nickname-detail = Apare în bara laterală în locul adresei. Nu este trimis niciodată.
 settings-account-color = Culoare
-settings-account-color-detail = Colorează selecția din bara laterală cât timp este afișat acest cont.
+settings-account-color-detail = Colorează selecția din bara laterală cât timp este afișat acest cont. Marchează și e-mailurile lui când Culorile conturilor este activat, în setările de aspect.
 settings-account-avatar-color = Culoarea avatarului
 settings-account-avatar-color-detail = În spatele inițialelor tale oriunde nu există o fotografie, inclusiv în e-mailurile tale.
 settings-inbox-categories = Categoriile căsuței de intrare

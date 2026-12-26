@@ -228,6 +228,7 @@ actions-menu-appearance = 外观
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = 对话操作
 actions-menu-mailbox-a11y = 邮箱操作
+actions-menu-account-a11y = 账户操作
 actions-menu-label-a11y = 标签操作
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = 上个月

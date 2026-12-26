@@ -1565,6 +1565,34 @@ impl Nimbra {
         })
     }
 
+    /// An account's row with its menu (`Menu::Account`), opened as a mailbox's (`menu_row`).
+    fn account_menu_row(
+        &self,
+        row: Stateful<Div>,
+        id: &str,
+        cursor: &Option<SidebarRow>,
+        cx: &Context<Self>,
+    ) -> Stateful<Div> {
+        let keyed = matches!(cursor, Some(SidebarRow::Account(on)) if on == id);
+        let (clicked, shown) = (id.to_string(), id.to_string());
+        row.when(keyed, |d| {
+            d.relative().child(super::keyboard_menus::keyed_place(
+                super::keyboard_menus::Keyed::Account(crate::glide::key_of(id)),
+            ))
+        })
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
+                this.open_account_menu(clicked.clone(), event.position, window, cx);
+            }),
+        )
+        .map(|d| {
+            super::keyboard_menus::on_show_menu(d, cx, move |this, window, cx| {
+                this.open_account_menu_by_keys(shown.clone(), window, cx)
+            })
+        })
+    }
+
     /// The sidebar's search field, at the top of its rows (an empty Space's too): click or
     /// / to search, ✕ to end a search.
     pub(super) fn search_field(
@@ -1738,6 +1766,7 @@ impl Nimbra {
                         FontWeight::NORMAL
                     };
                     let hover = t.hover;
+                    let ring = self.account_ring(&account.id);
                     let said = count_said(count.as_deref(), true);
                     let row = div()
                         .id(("account-row", i))
@@ -1759,11 +1788,12 @@ impl Nimbra {
                         .when(shown, |d| d.relative().child(active_pill(t)))
                         .when(!shown, |d| d.hover(move |s| s.bg(hover)))
                         .press(t)
-                        .child(super::menus::account_face(
+                        .child(super::menus::ringed_face(
                             &initial,
                             &account.email,
                             self.photos.get(&account.id),
                             18.,
+                            ring,
                         ))
                         // Cut to fit with "…": GPUI's own truncation measures the text
                         // before the row has its width, and crops it instead.
@@ -1794,6 +1824,7 @@ impl Nimbra {
                                 this.switch_account(id.clone(), cx);
                             }
                         }));
+                    let row = self.account_menu_row(row, &account.id, &cursor, cx);
                     // Dragged onto another account, it takes that one's place (as in
                     // Settings › Accounts: the same order).
                     let look: crate::glide::Look = {
@@ -1817,11 +1848,12 @@ impl Nimbra {
                                 .h(dp(30.))
                                 .rounded(dp(NAV_RADIUS))
                                 .when(shown, |d| d.relative().child(active_pill(&t)))
-                                .child(super::menus::account_face(
+                                .child(super::menus::ringed_face(
                                     &initial,
                                     &email,
                                     photo.as_ref(),
                                     18.,
+                                    ring,
                                 ))
                                 .child(
                                     div()

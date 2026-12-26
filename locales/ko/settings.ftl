@@ -299,7 +299,7 @@ settings-two-line-preview-detail = 제목 아래에 이메일의 앞부분을 �
 settings-unread-stand-out = 읽지 않은 메일 강조
 settings-unread-stand-out-detail = 읽지 않은 메일은 굵게, 읽은 메일은 차분하게 표시합니다.
 settings-account-colors = 계정 색상
-settings-account-colors-detail = 모든 받은 편지함처럼 여러 계정의 목록에서 각 이메일 왼쪽에 가는 막대로 계정 색상을 표시합니다.
+settings-account-colors-detail = 모든 받은 편지함처럼 여러 계정의 목록에서 각 이메일 왼쪽에 가는 막대로 계정 색상을 표시합니다. 사이드바의 계정 사진에도 같은 색 테두리가 표시됩니다. 색을 바꾸려면 그곳에서 계정을 마우스 오른쪽 버튼으로 클릭하세요.
 settings-inbox-zero = 받은 편지함 비움
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = 해와 달
@@ -724,7 +724,7 @@ settings-account-edit = 계정 편집
 settings-account-nickname = 이름
 settings-account-nickname-detail = 사이드바에 주소 대신 표시됩니다. 보내지지 않습니다.
 settings-account-color = 색상
-settings-account-color-detail = 이 계정을 보는 동안 사이드바의 선택 항목을 이 색으로 표시합니다.
+settings-account-color-detail = 이 계정을 보는 동안 사이드바의 선택 항목을 이 색으로 표시합니다. 화면 모드 설정에서 ‘계정 색상’이 켜져 있으면 이 계정의 이메일에도 표시됩니다.
 settings-account-avatar-color = 아바타 색상
 settings-account-avatar-color-detail = 사진이 없는 곳에서 이니셜 뒤에 표시됩니다. 내 메일에도 적용됩니다.
 settings-inbox-categories = 받은편지함 카테고리

@@ -316,7 +316,7 @@ settings-two-line-preview-detail = Onder het onderwerp neemt het begin van de e-
 settings-unread-stand-out = Ongelezen e-mail laten opvallen
 settings-unread-stand-out-detail = Ongelezen e-mail vet, gelezen e-mail rustiger.
 settings-account-colors = Accountkleuren
-settings-account-colors-detail = In een lijst van meerdere accounts, zoals Alle inboxen, toont een smalle balk links van elke e-mail de kleur van zijn account.
+settings-account-colors-detail = In een lijst van meerdere accounts, zoals Alle inboxen, toont een smalle balk links van elke e-mail de kleur van zijn account. Een ring in dezelfde kleur staat rond de foto van het account in de zijbalk: klik daar met rechts op het account om de kleur te wijzigen.
 settings-inbox-zero = Inbox zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Zon en maan
@@ -751,7 +751,7 @@ settings-account-edit = Account bewerken
 settings-account-nickname = Naam
 settings-account-nickname-detail = Staat in de zijbalk in plaats van het adres. Wordt nooit verstuurd.
 settings-account-color = Kleur
-settings-account-color-detail = Kleurt de selectie in de zijbalk zolang dit account getoond wordt.
+settings-account-color-detail = Kleurt de selectie in de zijbalk zolang dit account getoond wordt. Markeert ook de e-mails ervan als Accountkleuren aanstaat, bij Uiterlijk.
 settings-account-avatar-color = Avatarkleur
 settings-account-avatar-color-detail = Achter je initialen overal waar geen foto is, ook bij je eigen e-mail.
 settings-inbox-categories = Inboxcategorieën

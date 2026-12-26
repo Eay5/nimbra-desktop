@@ -316,7 +316,7 @@ settings-two-line-preview-detail = Under emnet fylder starten af mailen to linje
 settings-unread-stand-out = Få ulæste mails til at skille sig ud
 settings-unread-stand-out-detail = Ulæste mails med fed, læste mere afdæmpede.
 settings-account-colors = Kontofarver
-settings-account-colors-detail = I en liste med flere konti, som Alle indbakker, viser en smal bjælke til venstre for hver mail kontoens farve.
+settings-account-colors-detail = I en liste med flere konti, som Alle indbakker, viser en smal bjælke til venstre for hver mail kontoens farve. En ring i samme farve omgiver kontoens billede i sidebjælken: højreklik på kontoen der for at ændre farven.
 settings-inbox-zero = Tom indbakke
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Sol og måne
@@ -751,7 +751,7 @@ settings-account-edit = Rediger konto
 settings-account-nickname = Navn
 settings-account-nickname-detail = Vises i sidebjælken i stedet for adressen. Sendes aldrig.
 settings-account-color = Farve
-settings-account-color-detail = Farver det valgte i sidebjælken, mens denne konto vises.
+settings-account-color-detail = Farver det valgte i sidebjælken, mens denne konto vises. Markerer også dens mails, når Kontofarver er slået til under Udseende.
 settings-account-avatar-color = Avatarfarve
 settings-account-avatar-color-detail = Bag dine initialer overalt, hvor der ikke er et foto, også på din mail.
 settings-inbox-categories = Indbakkekategorier

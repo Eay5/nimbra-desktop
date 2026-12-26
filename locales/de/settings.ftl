@@ -316,7 +316,7 @@ settings-two-line-preview-detail = Unter dem Betreff nimmt der Anfang der E-Mail
 settings-unread-stand-out = Ungelesene E-Mails hervorheben
 settings-unread-stand-out-detail = Ungelesene E-Mails fett, gelesene zurückhaltender.
 settings-account-colors = Kontofarben
-settings-account-colors-detail = In einer Liste mehrerer Konten, etwa Alle Posteingänge, zeigt ein schmaler Balken links die Farbe des Kontos jeder E-Mail.
+settings-account-colors-detail = In einer Liste mehrerer Konten, etwa Alle Posteingänge, zeigt ein schmaler Balken links die Farbe des Kontos jeder E-Mail. Ein Ring in derselben Farbe umgibt das Bild des Kontos in der Seitenleiste: Klicke dort mit der rechten Maustaste auf das Konto, um die Farbe zu ändern.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Sonne und Mond
@@ -751,7 +751,7 @@ settings-account-edit = Konto bearbeiten
 settings-account-nickname = Name
 settings-account-nickname-detail = Wird in der Seitenleiste statt der Adresse angezeigt. Wird nie gesendet.
 settings-account-color = Farbe
-settings-account-color-detail = Färbt die Auswahl in der Seitenleiste, solange dieses Konto angezeigt wird.
+settings-account-color-detail = Färbt die Auswahl in der Seitenleiste, solange dieses Konto angezeigt wird. Kennzeichnet auch seine E-Mails, wenn Kontofarben unter Darstellung eingeschaltet ist.
 settings-account-avatar-color = Avatarfarbe
 settings-account-avatar-color-detail = Hinter deinen Initialen überall, wo kein Foto ist, auch bei deinen E-Mails.
 settings-inbox-categories = Posteingangskategorien

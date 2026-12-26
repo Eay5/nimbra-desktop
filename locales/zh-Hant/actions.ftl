@@ -229,6 +229,7 @@ actions-menu-appearance = 外觀
 # right-click menu, a mailbox's, a label's).
 actions-menu-conversation-a11y = 對話動作
 actions-menu-mailbox-a11y = 信箱動作
+actions-menu-account-a11y = 帳號動作
 actions-menu-label-a11y = 標籤動作
 # For screen readers: the arrows beside the month in the Snooze and Send later calendar.
 actions-snooze-previous-month-a11y = 上個月

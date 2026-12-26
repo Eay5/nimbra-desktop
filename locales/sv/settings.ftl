@@ -316,7 +316,7 @@ settings-two-line-preview-detail = Under ämnet tar början av mejlet två rader
 settings-unread-stand-out = Låt olästa mejl synas
 settings-unread-stand-out-detail = Olästa mejl i fetstil, lästa mer dämpade.
 settings-account-colors = Kontofärger
-settings-account-colors-detail = I en lista med flera konton, som Alla inkorgar, visar en smal stapel till vänster om varje mejl kontots färg.
+settings-account-colors-detail = I en lista med flera konton, som Alla inkorgar, visar en smal stapel till vänster om varje mejl kontots färg. En ring i samma färg omger kontots bild i sidofältet: högerklicka på kontot där för att ändra färgen.
 settings-inbox-zero = Inbox zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Sol och måne
@@ -751,7 +751,7 @@ settings-account-edit = Redigera konto
 settings-account-nickname = Namn
 settings-account-nickname-detail = Visas i sidofältet i stället för adressen. Skickas aldrig.
 settings-account-color = Färg
-settings-account-color-detail = Färgar det markerade i sidofältet medan det här kontot visas.
+settings-account-color-detail = Färgar det markerade i sidofältet medan det här kontot visas. Markerar även dess mejl när Kontofärger är på, under Utseende.
 settings-account-avatar-color = Avatarfärg
 settings-account-avatar-color-detail = Bakom dina initialer överallt där det inte finns något foto, även på din e-post.
 settings-inbox-categories = Inkorgskategorier

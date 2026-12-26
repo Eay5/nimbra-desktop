@@ -316,7 +316,7 @@ settings-two-line-preview-detail = Bajo el asunto, el inicio del correo ocupa do
 settings-unread-stand-out = Destacar el correo no leído
 settings-unread-stand-out-detail = Correo no leído en negrita, el leído más discreto.
 settings-account-colors = Colores de las cuentas
-settings-account-colors-detail = En una lista de varias cuentas, como Todas las bandejas, una barra fina a la izquierda de cada correo muestra el color de su cuenta.
+settings-account-colors-detail = En una lista de varias cuentas, como Todas las bandejas, una barra fina a la izquierda de cada correo muestra el color de su cuenta. Un anillo del mismo color rodea la foto de la cuenta en la barra lateral: haz clic derecho en la cuenta para cambiar su color.
 settings-inbox-zero = Inbox Zero
 # What Inbox Zero shows: the sun or the moon as the clock puts them, or the old big headline.
 settings-inbox-zero-daylight = Sol y luna
@@ -751,7 +751,7 @@ settings-account-edit = Editar cuenta
 settings-account-nickname = Nombre
 settings-account-nickname-detail = Se muestra en la barra lateral en lugar de la dirección. Nunca se envía.
 settings-account-color = Color
-settings-account-color-detail = Tiñe lo seleccionado en la barra lateral mientras se muestra esta cuenta.
+settings-account-color-detail = Tiñe lo seleccionado en la barra lateral mientras se muestra esta cuenta. También marca sus correos cuando Colores de las cuentas está activado, en Apariencia.
 settings-account-avatar-color = Color del avatar
 settings-account-avatar-color-detail = Detrás de tus iniciales donde no haya foto, también en tu correo.
 settings-inbox-categories = Categorías de la bandeja de entrada
