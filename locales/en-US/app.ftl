@@ -132,10 +132,12 @@ app-delete-label-also-mail = Also delete emails under this label
 
 sidebar-todo = Schedule
 rail-mail = Mail
+rail-recent = Recent
 rail-attachments = Files
 rail-contacts = Contacts
 rail-rules = Rules
 rail-settings = Settings
+rail-settings-a11y = Workspace settings
 todo-month-title = { $year }-{ $month }
 todo-today = Today
 todo-new = New
@@ -193,7 +195,7 @@ rules-run-none-enabled = No enabled rules
 rules-run-zero = No messages matched any enabled rule
 rules-run-done = Applied rules to { $n } messages
 rules-run-auto-done = Auto-organized { $n } new messages by rules
-rules-run-capped = Applied to { $done } ({ $rest } remaining — run again shortly)
+rules-run-capped = Applied to { $done } ({ $rest } remaining; run again shortly)
 rules-new-title = New rule
 rules-name-placeholder = Rule name (optional)
 rules-sender-placeholder = Sender email or @domain (optional)
@@ -214,7 +216,7 @@ backup-export-ok = Exported rules, templates, VIPs & schedule backup
 backup-export-err = Export failed: { $err }
 backup-import-ok = Restored rules, templates, VIPs & schedule backup
 backup-import-err = Import failed: { $err }
-rules-empty = No rules yet — enabled rules auto-run on new unread mail, or run now above
+rules-empty = No rules yet. Enabled rules auto-run on new unread mail, or run now above.
 
 tpl-new-title = New template / quick phrase
 tpl-name-placeholder = Template name
@@ -234,7 +236,7 @@ pin-action-unpin = Unpin
 pin-notice-pinned = Thread pinned to top
 pin-notice-unpinned = Thread unpinned
 recent-filter-pill = Recent
-hub-truncated-hint = Showing first { $shown } of { $total } — search to narrow down
+hub-truncated-hint = Showing first { $shown } of { $total }; search to narrow down
 # A label of Proton Mail, through Proton Mail Bridge (not one of its folders).
 app-delete-proton-label-body = The label is removed from Proton Mail. The mail it was on stays where it is.
 # A folder of Proton Mail, through Proton Mail Bridge: its mail stays in Proton's All Mail.

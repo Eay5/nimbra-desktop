@@ -4110,6 +4110,18 @@ impl Nimbra {
         self.pane_layout_at(0.)
     }
 
+    /// Width of the far-left icon navigation rail: hidden when signed out or in very narrow
+    /// windows (< 640 pt) so welcome cards and narrow tiles fit without clipping.
+    pub(super) fn nav_rail_width(&self) -> f32 {
+        if matches!(self.status, Status::SignedOut)
+            || self.frame.is_some_and(|f| from_screen(f.size.width) < 640.)
+        {
+            0.
+        } else {
+            todo_ui::NAV_RAIL_W
+        }
+    }
+
     /// `pane_layout` as it will be `ahead` seconds from now.
     fn pane_layout_at(&self, ahead: f32) -> (f32, f32) {
         const SLIDE: f32 = PANEL_SLIDE_SECONDS;
@@ -4125,7 +4137,7 @@ impl Nimbra {
                 _ => size * to,
             }
         };
-        let rail = todo_ui::NAV_RAIL_W;
+        let rail = self.nav_rail_width();
         let side_now = part(self.sidebar_open, self.sidebar_toggled, self.side_w());
         let list_now = part(self.list_open, self.list_toggled, self.list_shown());
         let end = rail
@@ -4927,10 +4939,7 @@ impl Nimbra {
                 return false;
             }
         }
-        if self.aggregate.draft.is_active() && !self.aggregate.draft.matches(&self.mails[i]) {
-            return false;
-        }
-        true
+        !(self.aggregate.draft.is_active() && !self.aggregate.draft.matches(&self.mails[i]))
     }
 
     fn shows_base(&self, i: usize, demo_query: &str) -> bool {
@@ -5677,7 +5686,7 @@ impl Nimbra {
     /// less the room the sidebar takes (there is no list on this screen).
     fn status_width(&self) -> f32 {
         self.frame.map_or(f32::MAX, |f| {
-            from_screen(f.size.width) - self.sidebar_width(0.)
+            from_screen(f.size.width) - self.nav_rail_width() - self.sidebar_width(0.)
         })
     }
 
@@ -6908,8 +6917,10 @@ impl Nimbra {
             .text_size(dp(13.))
             .line_height(dp(18.))
             .text_color(t.text)
-            // Far-left primary navigation rail (邮件 / 附件 / 日程 / 通讯录 / 规则 / 设置).
-            .child(self.nav_rail(&t, cx))
+            // Far-left primary navigation rail (邮件 / 最近 / 附件 / 日程 / 通讯录 / 规则 / 设置).
+            .when(self.nav_rail_width() > 0., |d| {
+                d.child(self.nav_rail(&t, cx))
+            })
             // The room the docked sidebar takes (collapsed when outside Mail hub).
             .child(
                 div()
@@ -6940,9 +6951,11 @@ impl Nimbra {
                 _ if self.workspace.hub == crate::workspace::ActiveHub::Rules => {
                     d.child(self.rules_hub_view(&t, cx))
                 }
-                _ if self.in_empty_space() => {
-                    d.child(self.empty_space(&t, viewport.0 - self.sidebar_width(0.), cx))
-                }
+                _ if self.in_empty_space() => d.child(self.empty_space(
+                    &t,
+                    viewport.0 - self.nav_rail_width() - self.sidebar_width(0.),
+                    cx,
+                )),
                 _ if zero_shown => d.child(self.zero(&t, self.zero_line.showing(), cx)),
                 Status::Ready if empty && (self.next_page_coming() || self.holding_unlisted()) => {
                     d.child(self.skeleton(&t, cx))
@@ -6985,7 +6998,7 @@ impl Nimbra {
             .when_some(
                 place.filter(|_| self.workspace.hub == crate::workspace::ActiveHub::Mail),
                 |d, place| {
-                    let rail = todo_ui::NAV_RAIL_W;
+                    let rail = self.nav_rail_width();
                     let floating = afloat > 0.;
                     let radius = FLOAT_RADIUS * afloat;
                     let height = viewport.1 - 2. * place.inset;

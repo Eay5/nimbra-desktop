@@ -1791,9 +1791,10 @@ fn the_band_lines_up_with_the_search_field_docked_and_floating() {
             let view = scroll.bounds();
             let first = drawn(&scroll, 0);
             let at = format!("floating {floating}, {width} pt");
-            // The sidebar's own edge, as the float puts it.
+            // The sidebar's own edge, as the rail and float put it.
             let edge = search.left() - inset;
-            let float = crate::ui::to_screen(if floating { FLOAT_INSET } else { 0. });
+            let rail = crate::ui::to_screen(nimbra.read_with(cx, |n, _| n.nav_rail_width()));
+            let float = rail + crate::ui::to_screen(if floating { FLOAT_INSET } else { 0. });
             assert!(near(edge, float), "{at}: {edge:?}");
             // The first Space and the + on the search field's edges.
             assert!(
@@ -1971,8 +1972,8 @@ fn an_empty_space_shows_its_hero_and_both_columns_and_its_header_on_the_inset() 
     let (_one, _, nimbra, cx, _, _) = launched_in_spaces(&mut app);
     in_an_empty_space(&nimbra, cx);
     let pane = cx.debug_bounds("empty-space-pane").expect("the pane");
-    // One pane over the list and the reader: from the sidebar to the window's edge.
-    let side = crate::ui::to_screen(nimbra.read_with(cx, |n, _| n.side_w()));
+    // One pane over the list and the reader: from the rail + sidebar to the window's edge.
+    let side = crate::ui::to_screen(nimbra.read_with(cx, |n, _| n.nav_rail_width() + n.side_w()));
     let window = cx.update(|window, _| window.viewport_size());
     assert!((f32::from(pane.left() - side)).abs() < 1.5, "{pane:?}");
     assert!(

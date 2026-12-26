@@ -814,7 +814,7 @@ impl Nimbra {
         let window = self.frame.map_or(f32::MAX, |f| from_screen(f.size.width));
         let side = if self.sidebar_open { self.side_w() } else { 0. };
         self.list_width
-            .min(window - side - READER_MIN)
+            .min(window - self.nav_rail_width() - side - READER_MIN)
             .max(LIST_MIN)
     }
 
@@ -823,6 +823,7 @@ impl Nimbra {
         if self.list_fills() {
             self.frame
                 .map_or(self.list_width, |f| from_screen(f.size.width))
+                - self.nav_rail_width()
                 - self.sidebar_width(0.)
         } else {
             self.list_shown()

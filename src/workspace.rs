@@ -122,6 +122,7 @@ pub struct AttachmentEntry {
     /// Underlying downloadable attachment handle (absent for unloaded placeholder rows).
     pub attachment: Option<nimbra_core::mail::Attachment>,
     pub name: String,
+    #[allow(dead_code)]
     pub mime: String,
     pub size: u64,
     pub kind: AttachmentKind,

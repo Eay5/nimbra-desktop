@@ -21,12 +21,13 @@ impl Nimbra {
         let rail_btn = |id: &'static str,
                         glyph: &'static str,
                         label: SharedString,
+                        aria: Option<SharedString>,
                         active: bool,
                         badge: Option<usize>| {
             div()
                 .id(id)
                 .role(gpui::Role::Button)
-                .aria_label(label.clone())
+                .aria_label(aria.unwrap_or_else(|| label.clone()))
                 .relative()
                 .flex_none()
                 .flex()
@@ -94,10 +95,31 @@ impl Nimbra {
                     "rail-mail",
                     "mail",
                     t!("rail-mail"),
-                    hub == crate::workspace::ActiveHub::Mail,
+                    None,
+                    hub == crate::workspace::ActiveHub::Mail && !self.workspace.recent_only,
                     None,
                 )
                 .on_click(cx.listener(|this, _, _, cx| {
+                    this.workspace.recent_only = false;
+                    this.set_hub(crate::workspace::ActiveHub::Mail, cx);
+                })),
+            )
+            // Recently viewed shortcut (最近查看)
+            .child(
+                rail_btn(
+                    "rail-recent",
+                    "clock",
+                    t!("rail-recent"),
+                    Some(t!("recent-filter-pill")),
+                    hub == crate::workspace::ActiveHub::Mail && self.workspace.recent_only,
+                    Some(self.workspace.recent.len()),
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    let next = !this.workspace.recent_only;
+                    this.workspace.recent_only = next;
+                    if next {
+                        this.workspace.attachments_only = false;
+                    }
                     this.set_hub(crate::workspace::ActiveHub::Mail, cx);
                 })),
             )
@@ -107,6 +129,7 @@ impl Nimbra {
                     "rail-attachments",
                     "attach",
                     t!("rail-attachments"),
+                    None,
                     hub == crate::workspace::ActiveHub::Attachments,
                     None,
                 )
@@ -120,6 +143,7 @@ impl Nimbra {
                     "rail-schedule",
                     "calendar",
                     t!("sidebar-todo"),
+                    None,
                     hub == crate::workspace::ActiveHub::Schedule,
                     Some(pending_todo),
                 )
@@ -133,6 +157,7 @@ impl Nimbra {
                     "rail-contacts",
                     "users",
                     t!("rail-contacts"),
+                    None,
                     hub == crate::workspace::ActiveHub::Contacts,
                     None,
                 )
@@ -146,6 +171,7 @@ impl Nimbra {
                     "rail-rules",
                     "zap",
                     t!("rail-rules"),
+                    None,
                     hub == crate::workspace::ActiveHub::Rules,
                     None,
                 )
@@ -160,6 +186,7 @@ impl Nimbra {
                     "rail-settings",
                     "settings",
                     t!("rail-settings"),
+                    Some(t!("rail-settings-a11y")),
                     false,
                     None,
                 )
@@ -168,10 +195,6 @@ impl Nimbra {
                 })),
             )
             .into_any_element()
-    }
-
-    pub(super) fn open_todo_view(&mut self, cx: &mut Context<Self>) {
-        self.set_hub(crate::workspace::ActiveHub::Schedule, cx);
     }
 
     pub(super) fn close_todo_view(&mut self) {

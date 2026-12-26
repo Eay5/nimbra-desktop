@@ -132,7 +132,7 @@ impl Nimbra {
                 Ok(None) => return,
                 Err(said) => {
                     this.update(cx, |this, cx| {
-                        this.notice = Some(said.into());
+                        this.notice = Some(said);
                         cx.notify();
                     })
                     .ok();
@@ -169,7 +169,7 @@ impl Nimbra {
                 Ok(None) => return,
                 Err(said) => {
                     this.update(cx, |this, cx| {
-                        this.notice = Some(said.into());
+                        this.notice = Some(said);
                         cx.notify();
                     })
                     .ok();
